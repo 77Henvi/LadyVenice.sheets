@@ -1,9 +1,19 @@
+// 🔧 บั๊ก: toISOString() คืนค่าเป็น UTC ไม่ใช่เวลาไทย (UTC+7)
+// ทำให้ช่วงเที่ยงคืน-ตี 7 เวลาไทย วันที่จะเพี้ยนไปเป็น "เมื่อวาน" ทุกครั้ง
+// แก้โดยดึง year/month/date จาก local time โดยตรงแทน
 export function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 export function thisMonthStr() {
-  return new Date().toISOString().slice(0, 7);
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
 }
 
 // รอบ To-do List เริ่มวันที่ 2 ของทุกเดือน ถึงวันที่ 1 ของเดือนถัดไป
