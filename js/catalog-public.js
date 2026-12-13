@@ -63,7 +63,6 @@ const FLOWER_TRANSLATIONS = {
   "สน": "Pine",
   "เบญจมาศ": "Chrysanthemum",
   "ปอม": "Pom Pom",
-  // 🌸 คำแปล EN สำหรับดอกไม้ที่เพิ่มใหม่ (แปลเฉพาะที่มั่นใจความหมาย)
   "คาร่าลิลลี่": "Calla Lily",
   "คาร่าลิลลี่วินเทจ": "Vintage Calla Lily",
   "แมคโนเรีย": "Magnolia",
@@ -73,8 +72,11 @@ const FLOWER_TRANSLATIONS = {
   "ป๊อบปี้": "Poppy",
   "บานชื่น": "Zinnia",
   "ผกากรอง": "Lantana",
-  "ตุ๊กตาเริงระบำ": "Dancing Lady Orchid"
-  // ✅ ครบทั้ง 10 ชนิดใหม่แล้ว (ยืนยันชื่อ EN โดยผู้ใช้)
+  "ตุ๊กตาเริงระบำ": "Dancing Lady Orchid",
+  "พินคุชชั่นโพรเทีย": "Pincushion Protea",
+  "กล้วยไม้สกุลหวาย": "Dendrobium Orchid",
+  "สแคบิโอซา": "Scabiosa",
+  "ธิสเซิล": "Thistle"
 };
 
 // 🔴 backward compatible: record เก่าที่ยังไม่มี column sizes เลย (undefined/null) -> []
