@@ -111,11 +111,21 @@
     </div>
 
     <div class="size-guide-wrapper">
-      <img src="images/sizeguide.png" alt="Bouquet Size Guide" width="2360" height="1640" class="size-guide-img">
-      <div class="size-labels">
-        <span>S</span>
-        <span>M</span>
-        <span>L</span>
+      <!-- หุ่นเทียบขนาดช่อ ลากหมุนได้ (js/size-viewer.js) -->
+      <div class="size-viewer" id="size-viewer">
+        <div class="size-stage" tabindex="0" role="slider" aria-label="Rotate the mannequin" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0">
+          <img class="size-poster" src="/images/size-viewer/poster.webp" alt="Mannequin in a burgundy gown holding a size M bouquet" width="638" height="696" loading="lazy" draggable="false">
+          <canvas width="638" height="696" aria-hidden="true"></canvas>
+        </div>
+        <div class="size-picker" role="group" aria-label="Bouquet size">
+          <button type="button" data-size="S" aria-pressed="false">S</button>
+          <button type="button" data-size="M" aria-pressed="true">M</button>
+          <button type="button" data-size="L" aria-pressed="false">L</button>
+          <button type="button" data-size="XL" aria-pressed="false">XL</button>
+          <button type="button" data-size="2XL" aria-pressed="false">2XL</button>
+        </div>
+        <p class="size-hint" data-i18n="size.hint">เลือกไซส์ แล้วลากซ้าย-ขวาเพื่อหมุนดูรอบตัว</p>
+        <p class="size-error" role="status" data-i18n="size.error">โหลดภาพไม่สำเร็จ กดเลือกไซส์อีกครั้ง</p>
       </div>
       <img src="images/sizereal.jpg" alt="Bouquet Size Guide2" width="1121" height="1403" class="size-real-img">
     </div>
@@ -193,6 +203,7 @@
   <script src="/js/i18n.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
   <script type="module" src="/js/catalog-public.js"></script>
+  <script type="module" src="/js/size-viewer.js"></script>
 
   <script>
     // 🔴 Bug 5: แก้เป้าหมายการ Scroll ให้ชี้ไปที่คลาสที่มีอยู่จริง

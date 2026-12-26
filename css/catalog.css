@@ -872,51 +872,109 @@ body {
   padding: 0 20px;
 }
 
-/* เดสก์ท็อป: ภาพเทียบขนาดอยู่ซ้าย รูปช่อจริงอยู่ขวา เห็นครบในจอเดียว */
+/* เดสก์ท็อป: หุ่นเทียบขนาดอยู่ซ้าย รูปช่อจริงอยู่ขวา เห็นครบในจอเดียว */
 @media (min-width: 900px) {
   .size-guide-wrapper {
     display: grid;
-    grid-template-columns: 1.55fr 1fr;
+    grid-template-columns: 1.3fr 1fr;
     column-gap: clamp(32px, 4.5vw, 64px);
     align-items: center;
   }
-
-  .size-guide-img,
-  .size-labels { grid-column: 1; }
-  .size-guide-img { align-self: end; }
-  .size-labels { align-self: start; }
-
-  .size-real-img {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
 }
 
-.size-guide-img {
+.size-viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.size-stage {
+  position: relative;
+  width: min(100%, 580px);
+  aspect-ratio: 638 / 696;
+  cursor: grab;
+  touch-action: pan-y; /* ลากแนวนอน = หมุน แนวตั้งยังเลื่อนหน้าได้ */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.size-stage.-dragging { cursor: grabbing; }
+
+.size-stage:focus-visible,
+.size-picker button:focus-visible {
+  outline: 1px solid #8d1717;
+  outline-offset: 4px;
+}
+
+/* เงาใต้ชายกระโปรง */
+.size-stage::before {
+  content: "";
+  position: absolute;
+  left: 27%;
+  right: 27%;
+  bottom: 2.6%;
+  height: 6.5%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 45, 30, 0.3), transparent);
+}
+
+.size-poster,
+.size-stage canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  display: block;
-  /* 💡 เวทมนตร์: ทำให้พื้นหลังสีขาวของรูปนางแบบ ทะลุโปร่งใสกลืนไปกับสีพื้นหลังเว็บ */
-  mix-blend-mode: multiply; 
+  height: 100%;
+  pointer-events: none;
 }
 
-/* จัดเรียง Text S, M, L ให้อยู่ใต้รูปนางแบบพอดี */
-.size-labels {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr; /* แบ่ง 3 คอลัมน์เท่าๆ กัน */
-  text-align: center;
-  margin-top: 10px;
-  margin-bottom: 24px;
-  padding: 0 4%; /* บีบขอบเข้ามานิดนึงให้ Text ตรงกับศูนย์กลางของนางแบบแต่ละคน */
+.size-stage canvas { transition: opacity 0.25s var(--ease-fade); }
+.size-viewer.-ready .size-poster { visibility: hidden; }
+.size-viewer.-ready.-loading canvas { opacity: 0.35; }
+
+.size-picker {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
 }
 
-.size-labels span {
+.size-picker button {
+  min-width: 54px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0.5px solid #d4c5b0;
+  border-radius: 22px;
+  background: none;
   font-family: 'Playfair Display', serif;
   font-style: italic;
-  font-size: 1.4rem;
-  color: #8d1717; /* สีน้ำตาลเข้มละมุน เข้ากับ Text ด้านบน */
-  letter-spacing: 1px;
+  font-size: 1.15rem;
+  color: #8d1717;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
+
+.size-picker button[aria-pressed="true"] {
+  background: #720b0b;
+  border-color: #720b0b;
+  color: #fbf3ea;
+}
+
+.size-hint,
+.size-error {
+  margin: 14px 0 0;
+  font-family: 'Prompt', sans-serif;
+  font-size: 13px;
+  text-align: center;
+  color: #767676;
+}
+
+.size-error { display: none; color: #8d1717; }
+.size-viewer.-error .size-hint { display: none; }
+.size-viewer.-error .size-error { display: block; }
 
 .size-real-img {
   width: 100%;
@@ -930,12 +988,14 @@ body {
   .size-guide-wrapper {
     margin-top: 40px;
   }
-  .size-labels {
-    padding: 0 2%;
-    margin-bottom: 16px;
-  }
-  .size-labels span {
-    font-size: 1.1rem;
+
+  .size-stage { width: calc(100% + 56px); } /* ล้นขอบ padding ให้หุ่นใหญ่ขึ้น */
+
+  .size-picker { gap: 6px; }
+
+  .size-picker button {
+    min-width: 50px;
+    font-size: 1.05rem;
   }
 }
 
