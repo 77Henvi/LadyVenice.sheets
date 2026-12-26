@@ -6,6 +6,7 @@ import "./auth.js";
 import "./catalog-admin.js";
 import "./event-admin.js";
 import "./hero-admin.js";
+import "./cover-admin.js";
 
 // ===== DATA STATE =====
 let data = { stock: [], finance: [], orders: [], todos: [] };

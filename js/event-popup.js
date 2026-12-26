@@ -1,7 +1,7 @@
 // event-popup.js — ป้อปอัพสมุด Event พิเศษ ขึ้นหลังเปิดหน้า Catalog หลัก
 import { supabase } from "./supabase-config.js";
 import { createBook } from "./flip-motion.js";
-import { applyCoverTheme, escapeHtml, pickLiveEvent } from "./event-common.js";
+import { applyCoverTheme, escapeHtml, fitCoverText, pickLiveEvent } from "./event-common.js";
 
 const SHOW_DELAY = 900;       // ให้ลูกค้าเห็นหน้าหลักก่อนแวบหนึ่ง
 const IMAGE_TIMEOUT = 4000;
@@ -100,7 +100,7 @@ function openPopup(event, { renderPage, bindZoom }) {
   popup.setAttribute('role', 'dialog');
   popup.setAttribute('aria-modal', 'true');
   popup.setAttribute('aria-label', event.cover_title);
-  applyCoverTheme(popup, event.cover_color);
+  applyCoverTheme(popup, event.cover_color, event.cover_text_color);
   popup.innerHTML = `
     <div class="event-glow" aria-hidden="true"></div>
     <div class="event-petals" aria-hidden="true">${petalsHtml()}</div>
@@ -144,6 +144,7 @@ function openPopup(event, { renderPage, bindZoom }) {
   const book = popup.querySelector('.event-book');
   const pageFlip = createBook(book, { width, height, isMobile });
   bindZoom(book);
+  fitCoverText(book.querySelector('.event-cover-text'), book.querySelector('.cover-title'));
 
   const indicator = popup.querySelector('.event-page-indicator');
   const nextBtn = popup.querySelector('[data-turn="next"]');
@@ -210,6 +211,7 @@ export async function showEventPopup(helpers) {
   await Promise.all([
     waitForIntro().then(() => new Promise(resolve => setTimeout(resolve, SHOW_DELAY))),
     preload(event.items[0].image),
+    preload('/images/cover-relief.webp'),
     document.fonts?.ready,
   ]);
 

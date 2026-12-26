@@ -2,20 +2,9 @@
 import { supabase } from "./supabase-config.js";
 import { fmtDate, emptyState, reportError } from "./utils.js";
 import { FLOWER_LIST, SIZE_LIST } from "./catalog-admin.js";
-import {
-  DEFAULT_COVER_COLOR, applyCoverTheme, bangkokToday, escapeHtml, isInPeriod, pickLiveEvent
-} from "./event-common.js";
+import { createCoverPicker } from "./cover-picker.js";
+import { bangkokToday, escapeHtml, fitCoverText, isInPeriod, pickLiveEvent } from "./event-common.js";
 
-const COVER_COLORS = [
-  { color: '#631016', label: 'แดงเบอร์กันดี' },
-  { color: '#a8152f', label: 'แดงวาเลนไทน์' },
-  { color: '#f0c3cd', label: 'ชมพูอ่อน' },
-  { color: '#4a1942', label: 'ม่วงพลัม' },
-  { color: '#14213d', label: 'กรมท่า' },
-  { color: '#143d2b', label: 'เขียวคริสต์มาส' },
-  { color: '#e9dcc3', label: 'แชมเปญ' },
-  { color: '#1c1a1a', label: 'ดำ' },
-];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const $ = id => document.getElementById(id);
@@ -119,23 +108,16 @@ function openEventEditor(event = null) {
   $('event-enabled').checked      = event?.enabled || false;
   draftItems = (event?.items || []).map(item => ({ ...item }));
 
-  setCoverColor(event?.cover_color || DEFAULT_COVER_COLOR);
-  renderCoverText();
+  coverPicker.set(event?.cover_color, event?.cover_text_color);
   renderDraftItems();
   window.openModal('modal-event');
-}
-
-function setCoverColor(color) {
-  $('event-color').value = color;
-  applyCoverTheme($('event-cover-preview'), color);
-  $('event-color-list').querySelectorAll('.color-dot').forEach(dot => {
-    dot.setAttribute('aria-pressed', String(dot.dataset.color === color));
-  });
+  renderCoverText(); // ต้องเปิดหน้าต่างก่อนจึงวัดขนาดตัวหนังสือได้
 }
 
 function renderCoverText() {
   $('event-preview-title').textContent = $('event-cover-title').value.trim() || 'ข้อความบนปก';
   $('event-preview-subtitle').textContent = $('event-cover-subtitle').value.trim();
+  fitCoverText($('event-preview-text'), $('event-preview-title'));
 }
 
 function renderDraftItems() {
@@ -169,7 +151,8 @@ async function saveEvent() {
     name:           $('event-name').value.trim(),
     cover_title:    $('event-cover-title').value.trim(),
     cover_subtitle: $('event-cover-subtitle').value.trim(),
-    cover_color:    $('event-color').value,
+    cover_color:    coverPicker.value.color,
+    cover_text_color: coverPicker.value.textColor,
     starts_on:      $('event-start').value || null,
     ends_on:        $('event-end').value || null,
     enabled:        $('event-enabled').checked,
@@ -200,7 +183,10 @@ async function saveEvent() {
     window.closeModal('modal-event');
     loadEvents();
   } catch (error) {
-    reportError(error, 'บันทึก Event ไม่สำเร็จ');
+    const missingColumn = error.code === 'PGRST204';
+    reportError(error, missingColumn
+      ? 'ยังไม่ได้เพิ่มช่องสีตัวหนังสือใน Supabase ให้รันไฟล์ supabase/cover-colors.sql ก่อน'
+      : 'บันทึก Event ไม่สำเร็จ');
   } finally {
     btn.disabled = false;
     btn.textContent = 'บันทึก Event';
@@ -281,8 +267,7 @@ function saveItem() {
 // ==========================================
 // ผูกปุ่มต่างๆ
 // ==========================================
-$('event-color-list').innerHTML = COVER_COLORS.map(({ color, label }) => `
-  <button type="button" class="color-dot" data-color="${color}" style="background:${color}" title="${label}" aria-label="${label}"></button>`).join('');
+const coverPicker = createCoverPicker($('event-cover-picker'), $('event-cover-preview'));
 
 $('btn-new-event').addEventListener('click', () => openEventEditor());
 $('btn-save-event').addEventListener('click', saveEvent);
@@ -290,13 +275,7 @@ $('btn-add-event-item').addEventListener('click', () => openItemEditor());
 $('btn-save-event-item').addEventListener('click', saveItem);
 $('event-cover-title').addEventListener('input', renderCoverText);
 $('event-cover-subtitle').addEventListener('input', renderCoverText);
-$('event-color').addEventListener('input', e => setCoverColor(e.target.value));
 $('event-item-image').addEventListener('change', e => pickItemImage(e.target));
-
-$('event-color-list').addEventListener('click', e => {
-  const dot = e.target.closest('.color-dot');
-  if (dot) setCoverColor(dot.dataset.color);
-});
 
 $('event-item-sizes').addEventListener('click', e => {
   e.target.closest('.size-chip')?.classList.toggle('selected');

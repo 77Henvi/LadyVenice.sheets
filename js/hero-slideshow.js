@@ -21,6 +21,7 @@ export async function fetchHeroImages() {
 // คืน null ถ้าภาพโหลดไม่ขึ้น
 async function loadSlide(src) {
   const img = new Image();
+  img.fetchPriority = 'high'; // มาก่อนภาพสินค้าที่โหลดพร้อมกันหลายสิบภาพ
   img.className = 'hero-slide';
   img.alt = '';
   img.src = src;
@@ -50,6 +51,9 @@ export async function startHeroSlideshow(heroBg, entered) {
   let current = heroBg?.querySelector('.hero-slide');
   if (!current) return;
 
+  let isVisible = false;
+  entered.then(() => { isVisible = true; });
+
   const { images, error } = await fetchHeroImages();
   // โหลดรายการไม่ได้ = แสดงภาพที่มีอยู่ต่อไป
   if (error) console.warn('โหลดรายการภาพหน้าแรกไม่สำเร็จ', error);
@@ -61,7 +65,12 @@ export async function startHeroSlideshow(heroBg, entered) {
       const first = await loadSlide(images[0]);
       if (first) {
         slides[0] = first;
-        await fadeTo(first, current);
+        if (isVisible) {
+          await fadeTo(first, current);
+        } else { // intro ยังบังอยู่ เปลี่ยนทันทีได้โดยไม่มีใครเห็น
+          first.classList.add('-active');
+          current.replaceWith(first);
+        }
         current = first;
       }
     }

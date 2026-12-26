@@ -345,6 +345,23 @@
 
   <div class="divider"></div>
   <div class="section-title" style="margin-top: 4px;">
+    <span>ปก Catalog</span>
+    <button class="btn-add" id="btn-save-cover" disabled>บันทึกสีปก</button>
+  </div>
+  <div class="cover-editor">
+    <div class="event-cover-preview" id="cover-preview" aria-hidden="true">
+      <div class="event-preview-text">
+        <div class="event-preview-title">LadyVenice</div>
+      </div>
+    </div>
+    <div class="cover-editor-fields">
+      <div id="cover-picker"></div>
+      <p class="hero-status" id="cover-status" role="status"></p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title" style="margin-top: 4px;">
     <span>Event พิเศษ</span>
     <button class="btn-add" id="btn-new-event">+ สร้าง Event</button>
   </div>
@@ -654,7 +671,7 @@
     <input type="hidden" id="event-edit-id">
 
     <div class="event-cover-preview" id="event-cover-preview" aria-hidden="true">
-      <div class="event-cover-frame">
+      <div class="event-preview-text" id="event-preview-text">
         <div class="event-preview-title" id="event-preview-title"></div>
         <div class="event-preview-subtitle" id="event-preview-subtitle"></div>
       </div>
@@ -672,13 +689,7 @@
       <label class="form-label" for="event-cover-subtitle">ข้อความเล็กใต้ชื่อ</label>
       <input class="form-input" id="event-cover-subtitle" maxlength="80" placeholder="เช่น สั่งจองได้ถึง 12 ก.พ.">
     </div>
-    <div class="form-group">
-      <label class="form-label" for="event-color">สีปก</label>
-      <div class="color-row">
-        <div class="color-dot-list" id="event-color-list"></div>
-        <input type="color" id="event-color" title="เลือกสีเอง">
-      </div>
-    </div>
+    <div id="event-cover-picker"></div>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label" for="event-start">วันเริ่ม</label>

@@ -1,8 +1,17 @@
 import { supabase } from "./supabase-config.js";
 import { createBook } from "./flip-motion.js";
 import { showEventPopup } from "./event-popup.js";
+import { applyCoverTheme, fetchCatalogCover } from "./event-common.js";
 import { startButterflies } from "./butterflies.js";
 import { startHeroSlideshow } from "./hero-slideshow.js";
+
+// ภาพสินค้ามีหลายสิบภาพ ถ้าโหลดพร้อมกันจะแย่งเน็ตจนภาพหน้าแรกขึ้นช้ามาก
+// จึงรอภาพหน้าแรกก่อน แต่ไม่เกินเวลานี้ สมุดจะได้ไม่ค้างถ้าเน็ตช้า
+const HERO_HEAD_START = 8000;
+const heroReady = new Promise(resolve => {
+  document.addEventListener('heroready', resolve, { once: true });
+  setTimeout(resolve, HERO_HEAD_START);
+});
 
 // ================= I18N HELPERS (ระบบ 2 ภาษา) =================
 window.globalCatalogData = [];
@@ -109,9 +118,17 @@ function getFlowerString(item) {
 }
 
 // ================= LOAD DATA (ดึงข้อมูล) =================
+async function loadCoverTheme(container) {
+  const { cover, error } = await fetchCatalogCover(supabase);
+  if (error) console.warn('โหลดสีปกไม่สำเร็จ ใช้สีเริ่มต้น', error);
+  applyCoverTheme(container, cover?.color, cover?.text_color);
+}
+
 async function loadCatalog() {
   const container = document.getElementById('catalog-container'); 
   if (!container) return;
+
+  const coverReady = loadCoverTheme(container);
 
   const { data, error } = await supabase
     .from('catalog')
@@ -132,7 +149,8 @@ async function loadCatalog() {
 
   const validImages = data
     .map(item => item.image)
-    .filter(img => img && img !== 'EMPTY');
+    .filter(img => img && img !== 'EMPTY')
+    .concat('/images/cover-relief.webp');
 
   container.innerHTML = '<div class="flipbook-loading">กำลังโหลดแคตตาล็อก...</div>';
   
@@ -142,12 +160,14 @@ async function loadCatalog() {
       const img = new Image();
       img.onload = resolve;
       img.onerror = resolve; 
+      img.fetchPriority = 'low';
       img.src = src;
     }),
     new Promise(resolve => setTimeout(resolve, TIMEOUT))
   ]);
 
-  await Promise.allSettled(validImages.map(loadWithTimeout));
+  await heroReady;
+  await Promise.allSettled([coverReady, ...validImages.map(loadWithTimeout)]);
 
   renderFlipbook(data, container);
 }
