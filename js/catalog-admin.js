@@ -24,9 +24,9 @@ export const FLOWER_LIST = [
 ];
 
 // ==========================================
-// BOUQUET SIZE SYSTEM (S / M / L / XL)
+// BOUQUET SIZE SYSTEM (S / M / L / XL, 2XL = สั่งพิเศษ)
 // ==========================================
-export const SIZE_LIST = ["S", "M", "L", "XL"];
+export const SIZE_LIST = ["S", "M", "L", "XL", "2XL"];
 
 function renderSizeChips(selectedSizes = []) {
   const list = document.getElementById('size-chip-list');
