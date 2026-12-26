@@ -7,7 +7,7 @@ let catalogData = [];
 // ==========================================
 // FLOWER TAGS SYSTEM
 // ==========================================
-const FLOWER_LIST = [
+export const FLOWER_LIST = [
   "ลิลลี่", "ลิลลี่วินเทจ", "Lily of the valley", "กุหลาบโลลิต้า",
   "กุหลาบกำมะหยี่", "กุหลาบปารีส", "กุหลาบขอบเผา (vintage Rose)",
   "กุหลาบเรนัน", "กุหลาบ", "Snow flake hibiscus rose", "ฟาแลน",
@@ -24,7 +24,7 @@ const FLOWER_LIST = [
 // ==========================================
 // BOUQUET SIZE SYSTEM (S / M / L / XL)
 // ==========================================
-const SIZE_LIST = ["S", "M", "L", "XL"];
+export const SIZE_LIST = ["S", "M", "L", "XL"];
 
 function renderSizeChips(selectedSizes = []) {
   const list = document.getElementById('size-chip-list');

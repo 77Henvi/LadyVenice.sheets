@@ -7,6 +7,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Charm&family=Pinyon+Script&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -329,6 +330,16 @@
 
 <div class="page" id="page-catalog">
   <div class="section-title" style="margin-top: 4px;">
+    <span>Event พิเศษ</span>
+    <button class="btn-add" id="btn-new-event">+ สร้าง Event</button>
+  </div>
+  <p style="font-size: 13px; color: var(--gray-mid); margin-bottom: 16px;">
+    * ขึ้นเป็นป้อปอัพหลังลูกค้าเปิดหน้า Catalog แสดงครั้งละ 1 Event
+  </p>
+  <div class="item-list" id="event-list"></div>
+
+  <div class="divider"></div>
+  <div class="section-title" style="margin-top: 4px;">
     <span>รายการสินค้าสาธารณะ</span>
     <button class="btn-add" onclick="openCatalogModal()">+ เพิ่มสินค้า</button>
   </div>
@@ -614,6 +625,118 @@
 
     <button class="btn-submit" id="btn-save-catalog" onclick="saveCatalog()">บันทึก</button>
     <button class="btn-cancel" onclick="closeModal('modal-catalog')">ยกเลิก</button>
+  </div>
+</div>
+
+<!-- 🎀 Event พิเศษ -->
+<div class="modal-overlay" id="modal-event">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div class="modal-title" style="margin-bottom:0;" id="event-modal-title">สร้าง Event</div>
+      <button class="btn-modal-close" onclick="closeModal('modal-event')"><i data-lucide="x"></i></button>
+    </div>
+    <input type="hidden" id="event-edit-id">
+
+    <div class="event-cover-preview" id="event-cover-preview" aria-hidden="true">
+      <div class="event-cover-frame">
+        <div class="event-preview-title" id="event-preview-title"></div>
+        <div class="event-preview-subtitle" id="event-preview-subtitle"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="event-name">ชื่อ Event (เห็นเฉพาะในหน้านี้) *</label>
+      <input class="form-input" id="event-name" placeholder="เช่น วาเลนไทน์ 2027">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-cover-title">ข้อความบนปก *</label>
+      <input class="form-input" id="event-cover-title" maxlength="60" placeholder="เช่น Be My Valentine">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-cover-subtitle">ข้อความเล็กใต้ชื่อ</label>
+      <input class="form-input" id="event-cover-subtitle" maxlength="80" placeholder="เช่น สั่งจองได้ถึง 12 ก.พ.">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-color">สีปก</label>
+      <div class="color-row">
+        <div class="color-dot-list" id="event-color-list"></div>
+        <input type="color" id="event-color" title="เลือกสีเอง">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="event-start">วันเริ่ม</label>
+        <input class="form-input" id="event-start" type="date">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="event-end">วันสิ้นสุด</label>
+        <input class="form-input" id="event-end" type="date">
+      </div>
+    </div>
+    <p class="event-hint">เว้นวันว่างไว้ได้ ถ้าต้องการเปิด/ปิดด้วยสวิตช์อย่างเดียว</p>
+
+    <div class="section-title">
+      <span>ช่อดอกไม้ใน Event</span>
+      <button type="button" class="btn-add" id="btn-add-event-item">+ เพิ่มช่อ</button>
+    </div>
+    <div class="event-item-list" id="event-item-list"></div>
+
+    <label class="event-enable-row">
+      <span>เปิดใช้งาน Event นี้</span>
+      <span class="switch"><input type="checkbox" id="event-enabled"><span></span></span>
+    </label>
+
+    <button class="btn-submit" id="btn-save-event">บันทึก Event</button>
+    <button class="btn-cancel" onclick="closeModal('modal-event')">ยกเลิก</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-event-item">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div class="modal-title" style="margin-bottom:0;" id="event-item-title">เพิ่มช่อใน Event</div>
+      <button class="btn-modal-close" onclick="closeModal('modal-event-item')"><i data-lucide="x"></i></button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="event-item-image">รูปช่อดอกไม้ (แนะนำ 1:1, ไม่เกิน 5MB) *</label>
+      <input class="form-input" type="file" id="event-item-image" accept="image/jpeg, image/png, image/webp" style="padding-top: 8px;">
+      <img id="event-item-image-preview" class="event-item-preview" alt="" hidden>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-item-name">ชื่อช่อ (ไทย) *</label>
+      <input class="form-input" id="event-item-name">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-item-name-en">Product Name (EN)</label>
+      <input class="form-input" id="event-item-name-en">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-item-price">ราคา *</label>
+      <input class="form-input" id="event-item-price" placeholder="เช่น 1,290">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-item-desc">รายละเอียด (ไทย)</label>
+      <textarea class="form-textarea" id="event-item-desc"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-item-desc-en">Description (EN)</label>
+      <textarea class="form-textarea" id="event-item-desc-en"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="event-item-flower-search">ส่วนประกอบดอกไม้</label>
+      <input class="form-input flower-search" id="event-item-flower-search" placeholder="ค้นหาดอกไม้..." autocomplete="off">
+      <div class="flower-checkbox-list" id="event-item-flowers"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ขนาดช่อ</label>
+      <div class="size-chip-list" id="event-item-sizes"></div>
+    </div>
+
+    <button class="btn-submit" id="btn-save-event-item">ใส่ใน Event</button>
+    <button class="btn-cancel" onclick="closeModal('modal-event-item')">ยกเลิก</button>
   </div>
 </div>
 

@@ -1,4 +1,7 @@
 import { supabase } from "./supabase-config.js";
+import { createBook } from "./flip-motion.js";
+import { showEventPopup } from "./event-popup.js";
+import { startButterflies } from "./butterflies.js";
 
 // ================= I18N HELPERS (ระบบ 2 ภาษา) =================
 window.globalCatalogData = [];
@@ -148,6 +151,78 @@ async function loadCatalog() {
   renderFlipbook(data, container);
 }
 
+// ================= หน้าสินค้า (ใช้ร่วมกับป้อปอัพ Event) =================
+function renderProductPage(item) {
+  const imgSrc = (item.image && item.image !== 'EMPTY') 
+    ? item.image 
+    : 'https://placehold.co/400x500/fcfbf9/c9897a?font=playfair-display&text=LadyVenice'; 
+    
+  const descHtml = (item.desc && item.desc !== 'EMPTY') 
+    ? `<p class="product-desc dynamic-desc">${getItemDesc(item)}</p>` 
+    : '';
+    
+  const tagsHtml = (item.flowers && item.flowers.length) 
+    ? `<div class="flower-list-italic dynamic-flowers">
+        ${getFlowerString(item)}
+       </div>`
+    : '';
+
+  // 📏 ขนาดช่อ: แสดงเฉพาะถ้ามีการตั้งค่าไว้ (record เก่าไม่มี sizes = ไม่แสดงอะไรเลย ไม่ error)
+  const sizesArr = getSizesArray(item);
+  const sizeLabel = (window.currentLang === 'th') ? 'ขนาด' : 'Size';
+  const sizesHtml = sizesArr.length
+    ? `<div class="size-list dynamic-sizes">${sizeLabel} : ${sizesArr.join(' · ')}</div>`
+    : '';
+    
+  return `
+    <div class="page product-card" data-index="${item.realIndex}">
+      <div class="product-image-wrap">
+        <img src="${imgSrc}" alt="" class="zoomable-img" style="cursor: pointer;">
+      </div>
+      <div class="product-info">
+        <h3 class="product-name dynamic-name">${getItemName(item)}</h3>
+        <p class="product-price">${item.price}</p>
+        ${tagsHtml}
+        ${sizesHtml}
+        ${descHtml}
+      </div>
+    </div>
+  `;
+}
+
+function bindImageZoom(container) {
+  // 🟢 ผูก Event ให้รูปคลิกแล้วเด้งป๊อปอัป (อัปเดตแก้บั๊ก Desktop ทะลุ / Mobile กดไม่ติด)
+  // 🟢 ผูก Event ให้รูปคลิกแล้วเด้งป๊อปอัป (แก้บั๊กคลิกรูปแล้วหน้าพลิกเด็ดขาด 100%)
+  setTimeout(() => {
+    const zoomableImages = container.querySelectorAll('.zoomable-img');
+    const modal = document.getElementById('imageModal');
+    const modalImage = document.getElementById('modalImage');
+
+    zoomableImages.forEach(img => {
+      // 1. สกัดกั้นไม่ให้ PageFlip รับรู้การเริ่มกด/สัมผัสบนรูปภาพ
+      const blockFlip = (e) => {
+        e.stopPropagation(); 
+      };
+      
+      // ดักจับทุกรูปแบบการกด (เมาส์, นิ้ว, การทัชบนมือถือ)
+      img.addEventListener('mousedown', blockFlip);
+      img.addEventListener('pointerdown', blockFlip);
+      img.addEventListener('touchstart', blockFlip, { passive: true });
+
+      // 2. เมื่อคลิก/แตะที่รูปเสร็จ ให้เปิดป๊อปอัปอย่างเดียว
+      img.addEventListener('click', function(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        
+        if (modal && modalImage) {
+          modalImage.src = this.src; 
+          modal.classList.add('open');
+        }
+      });
+    });
+  }, 100);
+}
+
 // ================= RENDER FLIPBOOK  =================
 function renderFlipbook(items, container) {
   const flipbookItems = [{ isCover: true, realIndex: -1 }];
@@ -180,98 +255,22 @@ function renderFlipbook(items, container) {
       `;
     }
 
-    const imgSrc = (item.image && item.image !== 'EMPTY') 
-      ? item.image 
-      : 'https://placehold.co/400x500/fcfbf9/c9897a?font=playfair-display&text=LadyVenice'; 
-      
-    const descHtml = (item.desc && item.desc !== 'EMPTY') 
-      ? `<p class="product-desc dynamic-desc">${getItemDesc(item)}</p>` 
-      : '';
-      
-    const tagsHtml = (item.flowers && item.flowers.length) 
-      ? `<div class="flower-list-italic dynamic-flowers">
-          ${getFlowerString(item)}
-         </div>`
-      : '';
-
-    // 📏 ขนาดช่อ: แสดงเฉพาะถ้ามีการตั้งค่าไว้ (record เก่าไม่มี sizes = ไม่แสดงอะไรเลย ไม่ error)
-    const sizesArr = getSizesArray(item);
-    const sizeLabel = (window.currentLang === 'th') ? 'ขนาด' : 'Size';
-    const sizesHtml = sizesArr.length
-      ? `<div class="size-list dynamic-sizes">${sizeLabel} : ${sizesArr.join(' · ')}</div>`
-      : '';
-      
-    return `
-      <div class="page product-card" data-index="${item.realIndex}">
-        <div class="product-image-wrap">
-          <img src="${imgSrc}" alt="" class="zoomable-img" style="cursor: pointer;">
-        </div>
-        <div class="product-info">
-          <h3 class="product-name dynamic-name">${getItemName(item)}</h3>
-          <p class="product-price">${item.price}</p>
-          ${tagsHtml}
-          ${sizesHtml}
-          ${descHtml}
-        </div>
-      </div>
-    `;
+    return renderProductPage(item);
   }).join('');
 
   container.innerHTML = pagesHtml;
 
-  // 🟢 ผูก Event ให้รูปคลิกแล้วเด้งป๊อปอัป (อัปเดตแก้บั๊ก Desktop ทะลุ / Mobile กดไม่ติด)
-  // 🟢 ผูก Event ให้รูปคลิกแล้วเด้งป๊อปอัป (แก้บั๊กคลิกรูปแล้วหน้าพลิกเด็ดขาด 100%)
-  setTimeout(() => {
-    const zoomableImages = container.querySelectorAll('.zoomable-img');
-    const modal = document.getElementById('imageModal');
-    const modalImage = document.getElementById('modalImage');
-
-    zoomableImages.forEach(img => {
-      // 1. สกัดกั้นไม่ให้ PageFlip รับรู้การเริ่มกด/สัมผัสบนรูปภาพ
-      const blockFlip = (e) => {
-        e.stopPropagation(); 
-      };
-      
-      // ดักจับทุกรูปแบบการกด (เมาส์, นิ้ว, การทัชบนมือถือ)
-      img.addEventListener('mousedown', blockFlip);
-      img.addEventListener('pointerdown', blockFlip);
-      img.addEventListener('touchstart', blockFlip, { passive: true });
-
-      // 2. เมื่อคลิก/แตะที่รูปเสร็จ ให้เปิดป๊อปอัปอย่างเดียว
-      img.addEventListener('click', function(e) {
-        e.stopPropagation();
-        e.preventDefault();
-        
-        if (modal && modalImage) {
-          modalImage.src = this.src; 
-          modal.classList.add('open');
-        }
-      });
-    });
-  }, 100);
+  bindImageZoom(container);
 
   const isMobile = window.innerWidth < 768;
 
-  const pageWidth  = isMobile ? window.innerWidth - 40 : 400;
+  // เดสก์ท็อป: เล่มสัดส่วน 4:5 ขยายตามความสูงจอ เผื่อที่ให้หัวข้อและเลขหน้า
   const pageHeight = isMobile
-    ? Math.min(pageWidth * 1.25, window.innerHeight * 0.65)
-    : 500;
+    ? Math.min((window.innerWidth - 40) * 1.25, window.innerHeight * 0.65)
+    : Math.round(Math.min(640, Math.max(500, window.innerHeight - 290)));
+  const pageWidth  = isMobile ? window.innerWidth - 40 : Math.round(pageHeight * 0.8);
 
-  const pageFlip = new St.PageFlip(container, {
-    width: pageWidth,
-    height: pageHeight,
-    useMouseEvents: true,
-    swipeDistance: 15,
-    clickEventForward: true,
-    showCover: true, 
-    mobileScrollSupport: false,
-    drawShadow: false,          
-    maxShadowOpacity: 0.5,     
-    showPageCorners: true,     
-    flippingTime: 1200         
-  });
-
-  pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+  const pageFlip = createBook(container, { width: pageWidth, height: pageHeight, isMobile });
 
   // 🔧 บั๊ก: resize ยิงซ้ำ (เช่น ตอนเปิด/ปิด dropdown ภาษาแล้ว viewport ขยับ) ทำให้
   // updateFromHtml ถูกเรียกซ้อนและหน้าการ์ดถูกเพิ่มสะสมทีละใบ (22 -> 23 -> ...)
@@ -280,7 +279,7 @@ function renderFlipbook(items, container) {
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      const pages = document.querySelectorAll('.page');
+      const pages = container.querySelectorAll('.page');
       if (pages.length === pageFlip.getPageCount()) {
         pageFlip.updateFromHtml(pages);
       }
@@ -294,6 +293,15 @@ function renderFlipbook(items, container) {
   document.querySelector('.flipbook-prev')?.addEventListener('click', () => pageFlip.flipPrev('bottom'));
   document.querySelector('.flipbook-next')?.addEventListener('click', () => pageFlip.flipNext('bottom'));
 
+  // หน้าแรก/หน้าสุดท้าย: จางปุ่มที่กดต่อไม่ได้
+  const updateNavState = (index) => {
+    const setEnd = (selector, isEnd) => document.querySelectorAll(selector)
+      .forEach(btn => btn.setAttribute('aria-disabled', String(isEnd)));
+    setEnd('#btn-prev, .flipbook-prev', index === 0);
+    setEnd('#btn-next, .flipbook-next', index >= pageFlip.getPageCount() - 1);
+  };
+  updateNavState(pageFlip.getCurrentPageIndex());
+
   const indicator = document.querySelector('.flipbook-page-indicator');
   
   setTimeout(() => {
@@ -301,6 +309,7 @@ function renderFlipbook(items, container) {
   }, 100);
 
   pageFlip.on('flip', (e) => {
+    updateNavState(e.data);
     if (indicator) {
       const current = e.data + 1;
       const total = pageFlip.getPageCount();
@@ -308,7 +317,7 @@ function renderFlipbook(items, container) {
     }
   });
 
-  const cards = document.querySelectorAll('.page');
+  const cards = container.querySelectorAll('.page');
   cards.forEach((card, index) => {
     card.style.transitionDelay = `${(index % 10) * 60}ms`; 
     setTimeout(() => {
@@ -319,7 +328,7 @@ function renderFlipbook(items, container) {
 
 // ================= ฟังก์ชันถูกเรียกจาก i18n.js เมื่อกดสลับภาษา =================
 window.updateCatalogLanguage = function() {
-  const cards = document.querySelectorAll('.product-card[data-index]');
+  const cards = document.querySelectorAll('#catalog-container .product-card[data-index]');
   
   cards.forEach(card => {
     const idx = card.getAttribute('data-index');
@@ -353,21 +362,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const publicHeader = document.querySelector('.public-header');
   const heroContent = document.querySelector('.hero-content');
 
-  if (sessionStorage.getItem('introPlayed')) {
-    setTimeout(() => {
-      if (heroContent) heroContent.classList.add('-entered');
-      if (publicHeader) publicHeader.classList.add('-enter');
-      if (heroBg) heroBg.classList.add('-mounted');
-    }, 100);
-  } else if (introScreen) {
-    introScreen.addEventListener('transitionend', (e) => {
-      if (e.propertyName === 'opacity') {
-        if (publicHeader) publicHeader.classList.add('-enter');
-        if (heroContent) heroContent.classList.add('-entered');
-        if (heroBg) heroBg.classList.add('-mounted');
-      }
-    }, { once: true });
-  }
+  const enterHero = () => {
+    if (heroContent) heroContent.classList.add('-entered');
+    if (publicHeader) publicHeader.classList.add('-enter');
+    if (heroBg) heroBg.classList.add('-mounted');
+  };
+
+  // ถ้า intro กำลังเล่น ให้รอจนฉากเริ่มเปิด หัวข้อจะได้แสดงตัวตอนที่ลูกค้าเห็นจริง
+  const introPlaying = introScreen?.style.display === 'block' && !introScreen.dataset.revealed;
+  if (introPlaying) introScreen.addEventListener('introreveal', enterHero, { once: true });
+  else setTimeout(enterHero, 100);
 
   const revealObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -444,3 +448,6 @@ function createModal() {
   });
 }
 createModal();
+
+showEventPopup({ renderPage: renderProductPage, bindZoom: bindImageZoom });
+startButterflies(document.querySelector('.butterfly-container'));

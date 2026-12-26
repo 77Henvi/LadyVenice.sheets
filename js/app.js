@@ -4,6 +4,7 @@ import { supabase } from "./supabase-config.js";
 import { todayStr, thisMonthStr, currentCycleStart, currentCycleEnd, fmtDate, fmtMoney, emptyState, reportError } from "./utils.js";
 import "./auth.js"; 
 import "./catalog-admin.js";
+import "./event-admin.js";
 
 // ===== DATA STATE =====
 let data = { stock: [], finance: [], orders: [], todos: [] };
