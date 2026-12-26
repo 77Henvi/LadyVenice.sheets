@@ -1,7 +1,7 @@
 // app.js
 // ===== IMPORTS =====
 import { supabase } from "./supabase-config.js";
-import { todayStr, thisMonthStr, currentCycleStart, currentCycleEnd, fmtDate, fmtMoney, emptyState } from "./utils.js";
+import { todayStr, thisMonthStr, currentCycleStart, currentCycleEnd, fmtDate, fmtMoney, emptyState, reportError } from "./utils.js";
 import "./auth.js"; 
 import "./catalog-admin.js";
 
@@ -146,6 +146,8 @@ window.setStockFilter = (f, el) => {
   renderStock();
 };
 
+window.renderStock = renderStock; // ช่องค้นหาใน index.html เรียกผ่าน oninput
+
 function renderStock() {
   const q = document.getElementById('stock-search')?.value.toLowerCase() || '';
 
@@ -222,11 +224,11 @@ window.saveStock = async () => {
   };
 
   const id = document.getElementById('stock-edit-id').value;
-  if (id) {
-    await supabase.from('stock').update(obj).eq('id', id);
-  } else {
-    await supabase.from('stock').insert([obj]);
-  }
+  const { error } = id
+    ? await supabase.from('stock').update(obj).eq('id', id)
+    : await supabase.from('stock').insert([obj]);
+  if (reportError(error, 'บันทึกไม่สำเร็จ')) return;
+
   closeModal('modal-stock');
   loadData();
 };
@@ -329,7 +331,7 @@ window.saveFinance = async () => {
   const amount = parseFloat(document.getElementById('fin-amount').value);
   if (!name || !amount) return alert('กรุณากรอกรายการและจำนวนเงิน');
 
-  await supabase.from('finance').insert([{
+  const { error } = await supabase.from('finance').insert([{
     type:   document.getElementById('fin-type').value,
     name,
     amount,
@@ -337,7 +339,8 @@ window.saveFinance = async () => {
     cat:    document.getElementById('fin-cat').value,
     note:   document.getElementById('fin-note').value.trim()
   }]);
-  
+  if (reportError(error, 'บันทึกไม่สำเร็จ')) return;
+
   closeModal('modal-finance');
   loadData();
 };
@@ -463,11 +466,11 @@ window.saveOrder = async () => {
   };
 
   const id = document.getElementById('order-edit-id').value;
-  if (id) {
-    await supabase.from('orders').update(obj).eq('id', id);
-  } else {
-    await supabase.from('orders').insert([obj]);
-  }
+  const { error } = id
+    ? await supabase.from('orders').update(obj).eq('id', id)
+    : await supabase.from('orders').insert([obj]);
+  if (reportError(error, 'บันทึกไม่สำเร็จ')) return;
+
   closeModal('modal-order');
   loadData();
 };
@@ -475,7 +478,8 @@ window.saveOrder = async () => {
 // ===== DELETE =====
 window.deleteItem = async (collectionName, id) => {
   if (!confirm('ลบรายการนี้?')) return;
-  await supabase.from(collectionName).delete().eq('id', id);
+  const { error } = await supabase.from(collectionName).delete().eq('id', id);
+  if (reportError(error, 'ลบไม่สำเร็จ')) return;
   loadData();
 };
 
@@ -542,13 +546,14 @@ window.addTodo = async () => {
   const time = document.getElementById('todo-time').value || '';
   const date = document.getElementById('todo-date').value || todayStr();
 
-  await supabase.from('todos').insert([{
+  const { error } = await supabase.from('todos').insert([{
     text,
     time,
     done: false,
     date,
     createdAt: Date.now()
   }]);
+  if (reportError(error, 'เพิ่มงานไม่สำเร็จ')) return;
 
   document.getElementById('todo-text').value = '';
   setTimePickerValue('');
@@ -585,7 +590,10 @@ function setDatePickerValue(dateStr) {
 function addDays(dateStr, n) {
   const d = new Date(dateStr + 'T00:00:00');
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  // ใช้ local time เหมือน todayStr() เพราะ toISOString() เป็น UTC ทำให้วันถอยไป 1 วันในเวลาไทย
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
 }
 
 window.setDatePickerToday = () => {
@@ -733,12 +741,14 @@ window.closeTimePicker = () => {
 };
 
 window.toggleTodo = async (id, current) => {
-  await supabase.from('todos').update({ done: current !== true }).eq('id', id);
+  const { error } = await supabase.from('todos').update({ done: current !== true }).eq('id', id);
+  if (reportError(error, 'อัปเดตงานไม่สำเร็จ')) return;
   loadData();
 };
 
 window.deleteTodo = async (id) => {
-  await supabase.from('todos').delete().eq('id', id);
+  const { error } = await supabase.from('todos').delete().eq('id', id);
+  if (reportError(error, 'ลบไม่สำเร็จ')) return;
   loadData();
 };
 

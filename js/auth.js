@@ -55,14 +55,11 @@ window.handleLogout = async function() {
 
 window.toggleLoginPass = function() {
   const input = document.getElementById('login-password');
-  const icon  = document.getElementById('login-eye-btn').querySelector('i');
-  if (input.type === 'password') {
-    input.type = 'text';
-    icon.setAttribute('data-lucide', 'eye-off');
-  } else {
-    input.type = 'password';
-    icon.setAttribute('data-lucide', 'eye');
-  }
+  const btn   = document.getElementById('login-eye-btn');
+  const show  = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  // lucide แทนที่ <i> ด้วย <svg> จึงต้องสร้าง <i> ใหม่ทุกครั้งที่สลับ
+  btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:18px;height:18px;"></i>`;
   lucide.createIcons();
 };
 

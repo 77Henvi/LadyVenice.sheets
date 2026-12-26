@@ -1,5 +1,6 @@
 // catalog-admin.js
 import { supabase } from "./supabase-config.js";
+import { reportError } from "./utils.js";
 
 let catalogData = [];
 
@@ -281,11 +282,12 @@ window.saveCatalog = async function() {
       }; 
       if (imageUrl) updateData.image = imageUrl;
       
-      await supabase.from('catalog').update(updateData).eq('id', id);
+      const { error } = await supabase.from('catalog').update(updateData).eq('id', id);
+      if (error) throw error;
     } else {
       // โหมดเพิ่มใหม่: เพิ่ม name_en, desc_en เข้าไปตอน insert
       const maxOrder = catalogData.length > 0 ? Math.max(...catalogData.map(c => c.order || 0)) : 0;
-      await supabase.from('catalog').insert([{ 
+      const { error } = await supabase.from('catalog').insert([{ 
         name, 
         name_en,
         price, 
@@ -296,6 +298,7 @@ window.saveCatalog = async function() {
         flowers: selectedFlowers,
         sizes: selectedSizes
       }]);
+      if (error) throw error;
     }
     
     closeModal('modal-catalog');
@@ -315,10 +318,11 @@ window.saveCatalog = async function() {
 window.deleteCatalog = async function(id) {
   if (!confirm('ยืนยันการลบสินค้านี้ออกจาก Catalog สาธารณะ?')) return;
   try {
-    await supabase.from('catalog').delete().eq('id', id);
+    const { error } = await supabase.from('catalog').delete().eq('id', id);
+    if (error) throw error;
     loadCatalog();
   } catch (error) {
-    console.error("Error deleting: ", error);
+    reportError(error, 'ลบไม่สำเร็จ');
   }
 };
 
@@ -348,10 +352,12 @@ window.handleDrop = async function(e) {
 
   try {
     for (let i = 0; i < newArray.length; i++) {
-      await supabase.from('catalog').update({ "order": i + 1 }).eq('id', newArray[i].id);
+      const { error } = await supabase.from('catalog').update({ "order": i + 1 }).eq('id', newArray[i].id);
+      if (error) throw error;
     }
     loadCatalog();
   } catch (error) {
-    console.error("Error updating order: ", error);
+    reportError(error, 'สลับลำดับไม่สำเร็จ');
+    loadCatalog(); // โหลดลำดับจริงกลับมา เพราะอาจบันทึกไปแล้วบางรายการ
   }
 };

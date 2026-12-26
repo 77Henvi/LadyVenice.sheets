@@ -66,6 +66,15 @@ export function fmtMoney(n) {
   return '฿' + Number(n || 0).toLocaleString('th-TH');
 }
 
+// Supabase ไม่ throw เมื่อคำสั่งล้มเหลว แต่คืน error มาใน response
+// คืนค่า true ถ้าล้มเหลว เพื่อให้ผู้เรียกหยุดทำงานต่อ
+export function reportError(error, msg) {
+  if (!error) return false;
+  console.error(msg, error);
+  alert(`${msg} กรุณาลองใหม่`);
+  return true;
+}
+
 export function emptyState(msg) {
   return `<div class="empty-state">
     <svg class="empty-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
