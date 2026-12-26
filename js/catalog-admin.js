@@ -1,6 +1,8 @@
 // catalog-admin.js
 import { supabase } from "./supabase-config.js";
 import { reportError } from "./utils.js";
+import { updateShrinkButton } from "./catalog-shrink.js";
+import { PRODUCT_MAX_SIDE, isUsableImage, shrinkImage, uploadImage } from "./image-upload.js";
 
 let catalogData = [];
 
@@ -137,6 +139,7 @@ async function loadCatalog() {
   if (!error && data) {
     catalogData = data;
     renderCatalog();
+    updateShrinkButton(catalogData, loadCatalog);
   }
 }
 loadCatalog(); // โหลดข้อมูลทันทีเมื่อเปิดหน้า
@@ -243,6 +246,7 @@ window.saveCatalog = async function() {
 
   if (!name || !price) return alert('กรุณากรอกชื่อสินค้าและราคา');
   if (!id && !file) return alert('กรุณาอัปโหลดรูปภาพสำหรับสินค้าใหม่');
+  if (file && !isUsableImage(file)) return alert('กรุณาเลือกไฟล์ JPG, PNG หรือ WebP ขนาดไม่เกิน 25MB');
 
   const btn = document.getElementById('btn-save-catalog');
   btn.textContent = 'กำลังบันทึก...';
@@ -251,20 +255,8 @@ window.saveCatalog = async function() {
   try {
     let imageUrl = '';
     
-    // ถ้ามีการเลือกไฟล์รูปใหม่ ให้อัปโหลดขึ้น Supabase Storage ก่อน
-    if (file) {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      
-      const { error: uploadError } = await supabase.storage
-          .from('catalog-images')
-          .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage.from('catalog-images').getPublicUrl(fileName);
-      imageUrl = data.publicUrl;
-    }
+    // ถ้ามีการเลือกไฟล์รูปใหม่ ให้ย่อแล้วอัปโหลดขึ้น Supabase Storage ก่อน
+    if (file) imageUrl = await uploadImage(await shrinkImage(file, PRODUCT_MAX_SIDE), 'product');
     
     const selectedFlowers = getSelectedFlowers();
     const selectedSizes = getSelectedSizes(); // 🔴 [] ถ้าไม่เลือกเลย ไม่ใช่ null/undefined

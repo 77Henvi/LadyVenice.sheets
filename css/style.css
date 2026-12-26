@@ -1706,6 +1706,27 @@ body {
   color: var(--gray-mid);
 }
 
+.shrink-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.shrink-row .hero-status {
+  margin: 0;
+}
+
+.chip[hidden] {
+  display: none;
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* ================= EVENT พิเศษ (ADMIN) ================= */
 .event-card {
   display: block;

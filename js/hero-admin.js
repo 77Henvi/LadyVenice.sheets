@@ -2,13 +2,12 @@
 import { supabase } from "./supabase-config.js";
 import { emptyState, reportError } from "./utils.js";
 import { escapeHtml } from "./event-common.js";
+import { isUsableImage, shrinkImage, uploadImage } from "./image-upload.js";
 import {
   DEFAULT_HERO_IMAGE, HERO_SETTING_KEY, MAX_HERO_IMAGES, fetchHeroImages
 } from "./hero-slideshow.js";
 
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_SIDE = 2400; // px พอสำหรับจอใหญ่ ไฟล์จากกล้องจึงไม่ทำให้หน้าเว็บช้า
-const QUALITY = 0.82;
 
 const $ = id => document.getElementById(id);
 
@@ -56,34 +55,7 @@ async function saveHeroImages(next) {
   images = value;
 }
 
-async function shrinkImage(file) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; // ภาพโปร่งใสจะได้ไม่กลายเป็นพื้นดำเมื่อเป็น JPEG
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-
-  const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, QUALITY));
-  const webp = await encode('image/webp');
-  // Safari สร้าง WebP ไม่ได้และจะคืน PNG ขนาดใหญ่มาแทน
-  return webp?.type === 'image/webp' ? webp : encode('image/jpeg');
-}
-
-async function uploadHeroImage(file) {
-  const blob = await shrinkImage(file);
-  if (!blob) throw new Error('แปลงภาพไม่สำเร็จ');
-  const path = `hero-${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
-  const { error } = await supabase.storage.from('catalog-images')
-    .upload(path, blob, { contentType: blob.type });
-  if (error) throw error;
-  return supabase.storage.from('catalog-images').getPublicUrl(path).data.publicUrl;
-}
+const uploadHeroImage = async file => uploadImage(await shrinkImage(file, MAX_SIDE), 'hero');
 
 // กันกดซ้ำระหว่างบันทึก ซึ่งจะทำให้ลำดับภาพทับกัน
 async function runExclusive(message, failMessage, task) {
@@ -112,8 +84,8 @@ function pickFiles(index) {
 
 function addFiles(files) {
   const room = replacingIndex === null ? MAX_HERO_IMAGES - images.length : 1;
-  const valid = files.filter(f => f.type.startsWith('image/') && f.size <= MAX_FILE_BYTES);
-  if (valid.length < files.length) alert('ข้ามไฟล์ที่ไม่ใช่รูปภาพ หรือใหญ่เกิน 25MB');
+  const valid = files.filter(isUsableImage);
+  if (valid.length < files.length) alert('ข้ามไฟล์ที่ไม่ใช่ JPG, PNG, WebP หรือใหญ่เกิน 25MB');
   if (valid.length > room) alert(`ใส่ได้สูงสุด ${MAX_HERO_IMAGES} ภาพ จะเพิ่มให้ ${room} ภาพแรกที่เลือก`);
   const accepted = valid.slice(0, room);
   if (!accepted.length) return;

@@ -3,9 +3,8 @@ import { supabase } from "./supabase-config.js";
 import { fmtDate, emptyState, reportError } from "./utils.js";
 import { FLOWER_LIST, SIZE_LIST } from "./catalog-admin.js";
 import { createCoverPicker } from "./cover-picker.js";
+import { PRODUCT_MAX_SIDE, isUsableImage, shrinkImage, uploadImage } from "./image-upload.js";
 import { bangkokToday, escapeHtml, fitCoverText, isInPeriod, pickLiveEvent } from "./event-common.js";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const $ = id => document.getElementById(id);
 
@@ -137,14 +136,6 @@ function renderDraftItems() {
     </div>`).join('') : '<div class="event-item-empty">ยังไม่มีช่อดอกไม้ใน Event นี้</div>';
 }
 
-async function uploadImage(file) {
-  const ext = file.name.split('.').pop().toLowerCase();
-  const path = `event-${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from('catalog-images').upload(path, file);
-  if (error) throw error;
-  return supabase.storage.from('catalog-images').getPublicUrl(path).data.publicUrl;
-}
-
 async function saveEvent() {
   const id = $('event-edit-id').value;
   const row = {
@@ -170,7 +161,7 @@ async function saveEvent() {
     // อัปโหลดเฉพาะรูปใหม่ ถ้าล้มเหลวกลางทาง กดบันทึกอีกครั้งจะไม่อัปโหลดซ้ำรูปที่สำเร็จแล้ว
     for (const item of draftItems) {
       if (!item._file) continue;
-      item.image = await uploadImage(item._file);
+      item.image = await uploadImage(await shrinkImage(item._file, PRODUCT_MAX_SIDE), 'event');
       delete item._file;
     }
     row.items = draftItems.map(({ _file, _preview, ...item }) => item);
@@ -230,9 +221,9 @@ function showItemImage(src) {
 function pickItemImage(input) {
   const file = input.files[0];
   if (!file) return;
-  if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) {
+  if (!isUsableImage(file)) {
     input.value = '';
-    return alert('กรุณาเลือกไฟล์รูปภาพขนาดไม่เกิน 5MB');
+    return alert('กรุณาเลือกไฟล์ JPG, PNG หรือ WebP ขนาดไม่เกิน 25MB');
   }
   pickedImage = { file, url: URL.createObjectURL(file) };
   showItemImage(pickedImage.url);
