@@ -329,6 +329,21 @@
 </div>
 
 <div class="page" id="page-catalog">
+  <div id="hero-section">
+    <div class="section-title" style="margin-top: 4px;">
+      <span>ภาพหน้าแรก <span id="hero-count"></span></span>
+      <button class="btn-add" id="btn-add-hero">+ เพิ่มภาพ</button>
+    </div>
+    <p style="font-size: 13px; color: var(--gray-mid); margin-bottom: 16px;">
+      * ภาพเดียวแสดงนิ่ง ใส่ 2-4 ภาพจะเป็น Slideshow เปลี่ยนแล้วขึ้นหน้าเว็บทันที<br>
+      * แนะนำภาพแนวนอน วางจุดเด่นไว้กลางภาพ เพราะบนมือถือจะเห็นเฉพาะส่วนกลาง
+    </p>
+    <div class="hero-list" id="hero-list"></div>
+    <input type="file" id="hero-file" accept="image/jpeg, image/png, image/webp" hidden>
+  </div>
+  <p class="hero-status" id="hero-status" role="status"></p>
+
+  <div class="divider"></div>
   <div class="section-title" style="margin-top: 4px;">
     <span>Event พิเศษ</span>
     <button class="btn-add" id="btn-new-event">+ สร้าง Event</button>

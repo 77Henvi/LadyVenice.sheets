@@ -2,6 +2,7 @@ import { supabase } from "./supabase-config.js";
 import { createBook } from "./flip-motion.js";
 import { showEventPopup } from "./event-popup.js";
 import { startButterflies } from "./butterflies.js";
+import { startHeroSlideshow } from "./hero-slideshow.js";
 
 // ================= I18N HELPERS (ระบบ 2 ภาษา) =================
 window.globalCatalogData = [];
@@ -370,8 +371,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ถ้า intro กำลังเล่น ให้รอจนฉากเริ่มเปิด หัวข้อจะได้แสดงตัวตอนที่ลูกค้าเห็นจริง
   const introPlaying = introScreen?.style.display === 'block' && !introScreen.dataset.revealed;
-  if (introPlaying) introScreen.addEventListener('introreveal', enterHero, { once: true });
-  else setTimeout(enterHero, 100);
+  const heroEntered = new Promise(resolve => {
+    if (introPlaying) introScreen.addEventListener('introreveal', resolve, { once: true });
+    else setTimeout(resolve, 100);
+  });
+  heroEntered.then(enterHero);
+  startHeroSlideshow(heroBg, heroEntered);
 
   const revealObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {

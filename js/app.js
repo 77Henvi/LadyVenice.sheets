@@ -5,6 +5,7 @@ import { todayStr, thisMonthStr, currentCycleStart, currentCycleEnd, fmtDate, fm
 import "./auth.js"; 
 import "./catalog-admin.js";
 import "./event-admin.js";
+import "./hero-admin.js";
 
 // ===== DATA STATE =====
 let data = { stock: [], finance: [], orders: [], todos: [] };

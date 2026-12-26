@@ -1641,6 +1641,70 @@ body {
   border-color: #c9897a;
 }
 
+/* ================= ภาพหน้าแรก (ADMIN) ================= */
+.hero-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--white);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+}
+
+.hero-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.hero-card-number {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 24px;
+  padding: 3px 7px;
+  text-align: center;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 12px;
+}
+
+.hero-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+.hero-card-actions .chip {
+  flex: 1;
+  font-family: inherit;
+}
+
+.hero-card-actions .btn-icon:disabled,
+#btn-add-hero:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+#hero-section[inert] {
+  opacity: 0.5;
+}
+
+.hero-status {
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--gray-mid);
+}
+
 /* ================= EVENT พิเศษ (ADMIN) ================= */
 .event-card {
   display: block;

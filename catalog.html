@@ -61,7 +61,14 @@
       </header>
       
     <div class="hero-bg">
-      <img src="/images/floral-bg2.webp" alt="Lady Venice Floral">
+      <img class="hero-slide -active" src="/images/floral-bg2.webp" alt="Lady Venice Floral">
+      <script>
+        // ใช้ภาพแรกที่จำไว้จากครั้งก่อนตั้งแต่ก่อนวาดหน้า ภาพเริ่มต้นจะได้ไม่แว่บขึ้นมา
+        (function () {
+          const saved = localStorage.getItem('heroImage');
+          if (saved) document.querySelector('.hero-slide').src = saved;
+        })();
+      </script>
       <div class="hero-overlay"></div>
     </div>
     <div class="hero-content" id="heroContent">
@@ -251,7 +258,9 @@
 
       // รอภาพเปิดให้พร้อมก่อนเปิดฉาก (ไม่เกิน 2 วินาที) เน็ตช้าจะได้ไม่เจอพื้นว่างใต้กลีบ
       const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-      const heroReady = document.querySelector('.hero-bg img').decode().catch(() => {});
+      const heroReady = new Promise(resolve => {
+        document.addEventListener('heroready', resolve, { once: true }); // จาก js/hero-slideshow.js
+      });
       wait(3800)
         .then(() => Promise.race([heroReady, wait(2000)]))
         .then(() => (playPetals ? playPetals(introScreen, revealSite).then(hideIntro) : fadeOut()));
