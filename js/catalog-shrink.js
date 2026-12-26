@@ -22,6 +22,15 @@ export function updateShrinkButton(items, reload) {
   btn.textContent = `ย่อภาพเดิม (${pending.length})`;
 }
 
+// Supabase ไม่แจ้ง error เมื่อ policy ไม่ยอมให้แก้ แค่ไม่มีแถวไหนเปลี่ยน จึงต้องนับแถวเอง
+async function setImage(item, image) {
+  // เปลี่ยนเฉพาะเมื่อยังเป็นภาพเดิม เผื่อมีคนแก้ภาพสินค้านี้ระหว่างที่กำลังย่อ
+  const { data, error } = await supabase.from('catalog')
+    .update({ image }).eq('id', item.id).eq('image', item.image).select('id');
+  if (error) throw error;
+  return data.length > 0;
+}
+
 // คืนจำนวนไบต์ที่ลดได้ 0 = ภาพเล็กอยู่แล้ว
 async function shrinkItem(item) {
   const response = await fetch(item.image);
@@ -31,9 +40,7 @@ async function shrinkItem(item) {
   if (small.size > original.size * (1 - MIN_SAVING)) return 0;
 
   const image = await uploadImage(small, 'product');
-  // เปลี่ยนเฉพาะเมื่อยังเป็นภาพเดิม เผื่อมีคนแก้ภาพสินค้านี้ระหว่างที่กำลังย่อ
-  const { error } = await supabase.from('catalog').update({ image }).eq('id', item.id).eq('image', item.image);
-  if (error) throw error;
+  if (!await setImage(item, image)) throw new Error('ภาพสินค้านี้ถูกเปลี่ยนไปแล้ว หรือไม่มีสิทธิ์แก้ไข');
   return original.size - small.size;
 }
 
@@ -41,8 +48,20 @@ btn.addEventListener('click', async () => {
   const items = pending;
   if (!confirm(`ย่อภาพสินค้าเดิม ${items.length} ภาพ?\nลูกค้าจะเห็นภาพที่ย่อแล้วทันที ไฟล์ต้นฉบับยังเก็บไว้ใน Supabase`)) return;
 
-  isRunning = true;
   btn.disabled = true;
+  status.textContent = 'กำลังตรวจสิทธิ์...';
+  try {
+    // บันทึกค่าเดิมทับค่าเดิม เพื่อรู้ก่อนอัปโหลดว่าแก้ข้อมูลได้จริง
+    if (!await setImage(items[0], items[0].image)) throw new Error('Supabase ไม่อนุญาตให้แก้ตาราง catalog');
+  } catch (error) {
+    console.error('ตรวจสิทธิ์ไม่ผ่าน', error);
+    status.textContent = `ยังไม่ได้ย่อภาพ: ${error.message}`;
+    btn.disabled = false;
+    return;
+  }
+
+  isRunning = true;
+  let firstError = '';
   let saved = 0, shrunk = 0, failed = 0;
   for (const [i, item] of items.entries()) {
     status.textContent = `กำลังย่อภาพ ${i + 1}/${items.length} อย่าเพิ่งปิดหน้านี้`;
@@ -53,6 +72,7 @@ btn.addEventListener('click', async () => {
     } catch (error) {
       console.error('ย่อภาพไม่สำเร็จ', item.name, error);
       failed++;
+      firstError ||= error.message;
     }
   }
   isRunning = false;
@@ -62,7 +82,7 @@ btn.addEventListener('click', async () => {
   status.textContent = [
     `ย่อแล้ว ${shrunk} ภาพ เบาลง ${megabytes(saved)} MB`,
     unchanged && `อีก ${unchanged} ภาพเล็กอยู่แล้ว`,
-    failed && `ไม่สำเร็จ ${failed} ภาพ กดอีกครั้งเพื่อลองใหม่`,
+    failed && `ไม่สำเร็จ ${failed} ภาพ (${firstError}) กดอีกครั้งเพื่อลองใหม่`,
   ].filter(Boolean).join(' · ');
   onFinish();
 });
