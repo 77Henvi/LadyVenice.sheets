@@ -933,11 +933,55 @@ body {
 .size-viewer.-ready .size-poster { visibility: hidden; }
 .size-viewer.-ready.-loading canvas { opacity: 0.35; }
 
+/* ลูกศรจางๆ รอบชายกระโปรง */
+.size-turn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-fade);
+}
+
+.size-viewer.-ready .size-turn { opacity: 0.5; }
+.size-viewer.-turned .size-turn { opacity: 0; }
+
+.size-turn path {
+  fill: none;
+  stroke: #8d1717;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.size-turn text {
+  fill: #8d1717;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 20px;
+  text-anchor: middle;
+}
+
+.size-turn .-left { animation: size-turn 2.8s ease-in-out infinite; --nudge: -7px; }
+.size-turn .-right { animation: size-turn 2.8s ease-in-out infinite; --nudge: 7px; }
+.size-viewer.-turned .size-turn path { animation-play-state: paused; }
+
+@keyframes size-turn {
+  0%, 100% { transform: none; }
+  50% { transform: translateX(var(--nudge)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .size-turn path { animation: none !important; }
+}
+
 .size-picker {
   display: flex;
   justify-content: center;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 20px;
 }
 
 .size-picker button {
@@ -976,11 +1020,265 @@ body {
 .size-viewer.-error .size-hint { display: none; }
 .size-viewer.-error .size-error { display: block; }
 
-.size-real-img {
-  width: 100%;
-  height: auto;
-  display: block;
+/* ===== สมุดโน้ต Add-on (การฉีกอยู่ใน js/note-pad.js) ===== */
+.note-pad { width: 100%; }
+
+.note-stage {
+  position: relative;
+  width: min(100%, 440px);
   margin: 0 auto;
+  aspect-ratio: 1 / 1.24;
+  container-type: inline-size;
+}
+
+.note-scene {
+  --u: 2.4px; /* 1 หน่วย = 1/100 ของความกว้างหน้ากระดาษ */
+  position: absolute;
+  inset: 0;
+  perspective: calc(420 * var(--u));
+  perspective-origin: 50% 40%;
+}
+
+@supports (width: 1cqw) {
+  .note-scene { --u: 0.76cqw; }
+}
+
+/* เงาบนพื้นใต้สมุด */
+.note-scene::before {
+  content: "";
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: -2%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 45, 30, 0.34), rgba(70, 45, 30, 0.12) 55%, transparent);
+}
+
+.note-book {
+  position: absolute;
+  top: 9.5%;
+  left: calc(50% - 50 * var(--u));
+  width: calc(100 * var(--u));
+  height: calc(142 * var(--u));
+  transform-style: preserve-3d;
+}
+
+.note-front,
+.note-back,
+.note-flight,
+.note-body,
+.note-strip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* แผ่นหน้าหันตรงเข้าหาลูกค้า แผ่นหลังเป็นขาตั้ง */
+.note-back { transform-origin: 50% 0; transform: rotateX(-17deg); }
+
+.note-plastic,
+.note-leaf,
+.note-sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(1.2 * var(--u));
+}
+
+.note-plastic {
+  inset: calc(-1 * var(--u)) calc(-3 * var(--u)) calc(-3 * var(--u));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: calc(4 * var(--u));
+  background: linear-gradient(120deg, rgba(240, 240, 238, 0.8), rgba(214, 214, 211, 0.6));
+  box-shadow: 0 0 0 0.5px rgba(120, 110, 100, 0.28);
+}
+
+.note-front .note-plastic { transform: translateZ(calc(-5.5 * var(--u))); }
+.note-back .note-plastic { transform: translateZ(calc(-4 * var(--u))); }
+
+.note-leaf {
+  background: #e9dfc4;
+  box-shadow: inset 0 0 0 0.5px rgba(120, 100, 70, 0.3);
+}
+
+.note-leaf:nth-of-type(4n + 1) { transform: translateZ(calc(-1 * var(--u))); }
+.note-leaf:nth-of-type(4n + 2) { transform: translateZ(calc(-4.2 * var(--u))); }
+.note-leaf:nth-of-type(4n + 3) { transform: translateZ(calc(-3 * var(--u))); }
+.note-leaf:nth-of-type(4n + 4) { transform: translateZ(calc(-2 * var(--u))); }
+
+.note-sheet {
+  visibility: hidden;
+  overflow: hidden;
+  color: #2f2724;
+  font-family: 'Mali', 'Prompt', cursive;
+  text-align: center;
+  background:
+    linear-gradient(105deg, rgba(255, 255, 255, 0.4), transparent 45%, rgba(130, 100, 60, 0.07)),
+    repeating-linear-gradient(transparent 0 calc(9.3 * var(--u)), rgba(92, 98, 112, 0.3) calc(9.5 * var(--u)) calc(9.8 * var(--u)), transparent calc(10 * var(--u))) 0 calc(11 * var(--u)) no-repeat,
+    #f8f1dd;
+}
+
+.note-sheet.-current { visibility: visible; }
+
+.note-sketch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.note-sketch path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.note-sketch .-ink { stroke: #2f2724; }
+.note-sketch .-red { stroke: #8d1717; }
+.note-sketch .-main { stroke-width: 0.85; opacity: 0.85; }
+.note-sketch .-loose { stroke-width: 0.42; opacity: 0.6; }
+
+[data-sketch="cover"] .-main { stroke-width: 1.15; }
+[data-sketch="cover"] .-loose { stroke-width: 0.6; opacity: 0.72; }
+
+/* 2 fps: ภาพวาดสามแบบ แบบละ 0.5 วินาที */
+.note-drawing {
+  visibility: hidden;
+  animation: note-drawing 1.5s step-end calc(var(--turn) * 0.5s - 1.5s) infinite;
+}
+
+.note-pad:not(.-inView) .note-drawing,
+.note-pad:not(.-inView) .note-message { animation-play-state: paused; }
+
+@keyframes note-drawing {
+  0% { visibility: inherit; }
+  33.333%, 100% { visibility: hidden; }
+}
+
+.note-photo {
+  position: absolute;
+  top: calc(13 * var(--u));
+  left: calc(10 * var(--u));
+  width: calc(80 * var(--u));
+  height: calc(95 * var(--u));
+  object-fit: cover;
+  border: calc(1.6 * var(--u)) solid #fffdf8;
+  box-shadow: 0 calc(0.6 * var(--u)) calc(2 * var(--u)) rgba(60, 40, 25, 0.3);
+  transform: rotate(-1.1deg);
+}
+
+.note-photo.-right { transform: rotate(1deg); }
+
+/* ความสูงบรรทัดเท่าเส้นกระดาษ ตัวหนังสือจะได้นั่งบนเส้นพอดี */
+.note-caption {
+  position: absolute;
+  top: calc(112 * var(--u));
+  left: 0;
+  right: 0;
+  font-size: calc(7 * var(--u));
+  line-height: calc(10 * var(--u));
+}
+
+.note-caption b { font-size: calc(8.4 * var(--u)); font-weight: 500; }
+
+.note-message {
+  position: absolute;
+  top: calc(52 * var(--u));
+  left: 0;
+  right: 0;
+  font-size: calc(11.6 * var(--u));
+  font-weight: 500;
+  line-height: calc(20 * var(--u));
+  animation: note-message 1.5s step-end infinite;
+}
+
+@keyframes note-message {
+  0% { transform: none; }
+  33.333% { transform: translate(0.4%, -0.5%) rotate(0.5deg); }
+  66.666% { transform: translate(-0.3%, 0.4%) rotate(-0.4deg); }
+}
+
+.note-rings {
+  position: absolute;
+  top: calc(-14 * var(--u));
+  left: 0;
+  width: 100%;
+  height: calc(24 * var(--u));
+  transform: translateZ(calc(1.2 * var(--u)));
+}
+
+.note-shine { stroke: url(#note-metal); }
+
+/* เศษกระดาษที่ค้างใต้ห่วงหลังฉีก */
+.note-stub {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(14 * var(--u));
+  transform: translateZ(calc(0.6 * var(--u)));
+  filter: drop-shadow(0 calc(0.5 * var(--u)) calc(0.5 * var(--u)) rgba(70, 50, 30, 0.38));
+}
+
+.note-stub > * { position: absolute; inset: 0; }
+.note-fibre { background: #fffdf7; }
+.note-stub-paper { background: #f6eed9; }
+
+.note-flight { transform: translateZ(calc(0.8 * var(--u))); pointer-events: none; }
+.note-body { transform-origin: 100% calc(9.5 * var(--u)); }
+.note-strip { bottom: auto; transform-origin: 50% 0; }
+
+.note-face {
+  position: absolute;
+  inset: 0 0 -0.6px;
+  overflow: hidden;
+}
+
+.note-face .note-sheet { bottom: auto; height: calc(142 * var(--u)); }
+.note-face .note-drawing,
+.note-face .note-message { animation-play-state: paused; }
+
+.note-shade {
+  position: absolute;
+  inset: 0;
+  background: #3a2412;
+  opacity: 0;
+}
+
+.note-cast {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(60, 40, 25, 0.34), rgba(60, 40, 25, 0.1) 70%, transparent);
+  opacity: 0;
+  transform: translateZ(calc(0.3 * var(--u))); /* ตกบนหน้าถัดไป ไม่ทับเศษใต้ห่วง */
+}
+
+.note-tear {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.note-tear:focus-visible {
+  outline: 1px solid #8d1717;
+  outline-offset: 4px;
+}
+
+.note-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-drawing,
+  .note-message { animation: none; }
+  .note-drawing:first-child { visibility: inherit; }
 }
 
 /* ปรับขนาดให้พอดีบนหน้าจอมือถือ */

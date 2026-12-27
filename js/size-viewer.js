@@ -109,7 +109,7 @@ export function initSizeViewer(root) {
     if (event.button !== 0) return;
     stopFirstTurn();
     speed = 0;
-    drag = { x: event.clientX, time: event.timeStamp };
+    drag = { x: event.clientX, time: event.timeStamp, from: angle };
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('-dragging');
     wake();
@@ -121,7 +121,8 @@ export function initSizeViewer(root) {
     const seconds = Math.max(event.timeStamp - drag.time, 8) / 1000;
     angle += moved;
     speed = speed * 0.6 + (moved / seconds) * 0.4;
-    drag = { x: event.clientX, time: event.timeStamp };
+    drag = { x: event.clientX, time: event.timeStamp, from: drag.from };
+    if (Math.abs(angle - drag.from) > 1) root.classList.add('-turned'); // รู้แล้วว่าหมุนได้ ซ่อนลูกศร
   });
 
   const release = event => {
@@ -141,6 +142,7 @@ export function initSizeViewer(root) {
     stopFirstTurn();
     speed = 0;
     angle = Math.round(angle) + step;
+    root.classList.add('-turned');
     draw();
   });
 

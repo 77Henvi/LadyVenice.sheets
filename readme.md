@@ -30,6 +30,7 @@
 - **Splash Screen** — animation แบบ YSL pattern (JS-driven transition)
 - **Hero Banner** — รูปดอกไม้ full-viewport + parallax scroll บน desktop
 - **Info Section** — ข้อมูลการจัดส่งและราคา พร้อม size guide
+- **สมุดโน้ต Add-on** — กดฉีกทีละหน้าเพื่อดูราคาการ์ดและโบว์ (`js/note-pad.js`) แก้ราคาได้ที่ `note.*` ใน `js/i18n.js`
 - **Flipbook** — แสดงสินค้าแบบ flipbook พลิกหน้าได้ รองรับทั้ง swipe และปุ่ม
 - **Bilingual** — สลับภาษาไทย / อังกฤษ ผ่านปุ่มลูกโลกมุมขวาบน
 - **Butterfly Animation** — ผีเสื้อบินพื้นหลัง section flipbook
