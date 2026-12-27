@@ -32,6 +32,7 @@
 - **Info Section** — ข้อมูลการจัดส่งและราคา พร้อม size guide
 - **สมุดโน้ต Add-on** — กดฉีกทีละหน้าเพื่อดูราคาการ์ดและโบว์ (`js/note-pad.js`) แก้ราคาได้ที่ `note.*` ใน `js/i18n.js`
 - **Flipbook** — แสดงสินค้าแบบ flipbook พลิกหน้าได้ รองรับทั้ง swipe และปุ่ม
+- **สลับเล่มกับ Event** — ช่วงที่มี Event เปิดอยู่ หัวข้อ Our Collection จะมีลูกศรสลับไปดูเล่ม Event ได้ (`js/book-shelf.js`)
 - **Bilingual** — สลับภาษาไทย / อังกฤษ ผ่านปุ่มลูกโลกมุมขวาบน
 - **Butterfly Animation** — ผีเสื้อบินพื้นหลัง section flipbook
 

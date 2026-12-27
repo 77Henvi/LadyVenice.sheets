@@ -13,12 +13,17 @@ export function isInPeriod(event, today = bangkokToday()) {
       && (!event.ends_on   || event.ends_on   >= today);
 }
 
-// แสดงครั้งละ 1 Event: ถ้าซ้อนกันหลายอัน เลือกอันที่เริ่มล่าสุด แล้วจึงดูอันที่สร้างล่าสุด
-export function pickLiveEvent(events, today = bangkokToday()) {
+// เรียงอันที่เริ่มล่าสุดก่อน แล้วจึงดูอันที่สร้างล่าสุด
+export function liveEvents(events, today = bangkokToday()) {
   return events
     .filter(e => e.enabled && e.items?.length && isInPeriod(e, today))
     .sort((a, b) => (b.starts_on || '').localeCompare(a.starts_on || '')
-                 || (b.created_at || '').localeCompare(a.created_at || ''))[0] || null;
+                 || (b.created_at || '').localeCompare(a.created_at || ''));
+}
+
+// ป้อปอัพแสดงครั้งละ 1 Event
+export function pickLiveEvent(events, today = bangkokToday()) {
+  return liveEvents(events, today)[0] || null;
 }
 
 export function escapeHtml(value) {

@@ -1,7 +1,7 @@
 import { supabase } from "./supabase-config.js";
-import { createBook } from "./flip-motion.js";
-import { showEventPopup } from "./event-popup.js";
-import { applyCoverTheme, fetchCatalogCover } from "./event-common.js";
+import { createShelf } from "./book-shelf.js";
+import { eventBook, fetchEvents, showEventPopup } from "./event-popup.js";
+import { fetchCatalogCover } from "./event-common.js";
 import { startButterflies } from "./butterflies.js";
 import { startHeroSlideshow } from "./hero-slideshow.js";
 
@@ -118,17 +118,17 @@ function getFlowerString(item) {
 }
 
 // ================= LOAD DATA (ดึงข้อมูล) =================
-async function loadCoverTheme(container) {
+async function loadCover() {
   const { cover, error } = await fetchCatalogCover(supabase);
   if (error) console.warn('โหลดสีปกไม่สำเร็จ ใช้สีเริ่มต้น', error);
-  applyCoverTheme(container, cover?.color, cover?.text_color);
+  return cover;
 }
 
 async function loadCatalog() {
   const container = document.getElementById('catalog-container'); 
   if (!container) return;
 
-  const coverReady = loadCoverTheme(container);
+  const coverReady = loadCover();
 
   const { data, error } = await supabase
     .from('catalog')
@@ -144,8 +144,6 @@ async function loadCatalog() {
     container.innerHTML = '<div class="empty-state" style="text-align:center; padding:40px;">ยังไม่มีสินค้าใน Catalog</div>';
     return;
   }
-
-  window.globalCatalogData = data; 
 
   const validImages = data
     .map(item => item.image)
@@ -167,9 +165,15 @@ async function loadCatalog() {
   ]);
 
   await heroReady;
-  await Promise.allSettled([coverReady, ...validImages.map(loadWithTimeout)]);
+  const [cover] = await Promise.allSettled([coverReady, ...validImages.map(loadWithTimeout)]);
 
-  renderFlipbook(data, container);
+  const shelf = createShelf({
+    renderPage: renderProductPage,
+    bindZoom: bindImageZoom,
+    onShow: items => { window.globalCatalogData = items; }, // ให้ปุ่มสลับภาษาแปลเล่มที่เปิดอยู่
+  });
+  shelf.open(catalogBook(data, cover.value));
+  shelf.add((await eventsReady).map(eventBook));
 }
 
 // ================= หน้าสินค้า (ใช้ร่วมกับป้อปอัพ Event) =================
@@ -244,16 +248,13 @@ function bindImageZoom(container) {
   }, 100);
 }
 
-// ================= RENDER FLIPBOOK  =================
-function renderFlipbook(items, container) {
-  const flipbookItems = [{ isCover: true, realIndex: -1 }];
-  
-  items.forEach((item, i) => {
-    flipbookItems.push({ ...item, realIndex: i });
-  });
+// ================= เล่ม Catalog หลัก (การพลิกและสลับเล่มอยู่ใน book-shelf.js) =================
+function catalogBook(items, cover) {
+  const pages = [...items];
 
-  if (flipbookItems.length % 2 !== 0) {
-    flipbookItems.push({ 
+  // ปกนับเป็น 1 หน้า เติมหน้าท้ายให้จำนวนหน้าเป็นเลขคู่
+  if (pages.length % 2 === 0) {
+    pages.push({ 
       name: 'Coming Soon',
       name_en: 'Coming Soon', 
       price: '', 
@@ -265,86 +266,19 @@ function renderFlipbook(items, container) {
     });
   }
 
-  const pagesHtml = flipbookItems.map((item) => {
-    if (item.isCover) {
-      return `
-        <div class="page cover-page" data-index="cover">
-          <div class="cover-inner-border">
-            <h1 class="cover-title">LadyVenice</h1>
-          </div>
+  return {
+    title: '',
+    items: pages,
+    coverHtml: `
+      <div class="page cover-page" data-index="cover">
+        <div class="cover-inner-border">
+          <h1 class="cover-title">LadyVenice</h1>
         </div>
-      `;
-    }
-
-    return renderProductPage(item);
-  }).join('');
-
-  container.innerHTML = pagesHtml;
-
-  bindImageZoom(container);
-
-  const isMobile = window.innerWidth < 768;
-
-  // เดสก์ท็อป: เล่มสัดส่วน 4:5 ขยายตามความสูงจอ เผื่อที่ให้หัวข้อและเลขหน้า
-  const pageHeight = isMobile
-    ? Math.min((window.innerWidth - 40) * 1.25, window.innerHeight * 0.65)
-    : Math.round(Math.min(640, Math.max(500, window.innerHeight - 290)));
-  const pageWidth  = isMobile ? window.innerWidth - 40 : Math.round(pageHeight * 0.8);
-
-  const pageFlip = createBook(container, { width: pageWidth, height: pageHeight, isMobile });
-
-  // 🔧 บั๊ก: resize ยิงซ้ำ (เช่น ตอนเปิด/ปิด dropdown ภาษาแล้ว viewport ขยับ) ทำให้
-  // updateFromHtml ถูกเรียกซ้อนและหน้าการ์ดถูกเพิ่มสะสมทีละใบ (22 -> 23 -> ...)
-  // แก้ด้วย debounce + เช็คจำนวนหน้าก่อนค่อย update จริง
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      const pages = container.querySelectorAll('.page');
-      if (pages.length === pageFlip.getPageCount()) {
-        pageFlip.updateFromHtml(pages);
-      }
-    }, 200);
-  });
-
-  document.getElementById('btn-prev')?.addEventListener('click', () => pageFlip.flipPrev('bottom'));
-  document.getElementById('btn-next')?.addEventListener('click', () => pageFlip.flipNext('bottom'));
-  document.getElementById('swipe-left')?.addEventListener('click', () => pageFlip.flipPrev('bottom'));
-  document.getElementById('swipe-right')?.addEventListener('click', () => pageFlip.flipNext('bottom'));
-  document.querySelector('.flipbook-prev')?.addEventListener('click', () => pageFlip.flipPrev('bottom'));
-  document.querySelector('.flipbook-next')?.addEventListener('click', () => pageFlip.flipNext('bottom'));
-
-  // หน้าแรก/หน้าสุดท้าย: จางปุ่มที่กดต่อไม่ได้
-  const updateNavState = (index) => {
-    const setEnd = (selector, isEnd) => document.querySelectorAll(selector)
-      .forEach(btn => btn.setAttribute('aria-disabled', String(isEnd)));
-    setEnd('#btn-prev, .flipbook-prev', index === 0);
-    setEnd('#btn-next, .flipbook-next', index >= pageFlip.getPageCount() - 1);
+      </div>
+    `,
+    color: cover?.color,
+    textColor: cover?.text_color,
   };
-  updateNavState(pageFlip.getCurrentPageIndex());
-
-  const indicator = document.querySelector('.flipbook-page-indicator');
-  
-  setTimeout(() => {
-    if (indicator) indicator.textContent = `1 / ${pageFlip.getPageCount()}`;
-  }, 100);
-
-  pageFlip.on('flip', (e) => {
-    updateNavState(e.data);
-    if (indicator) {
-      const current = e.data + 1;
-      const total = pageFlip.getPageCount();
-      indicator.textContent = `${current} / ${total}`;
-    }
-  });
-
-  const cards = container.querySelectorAll('.page');
-  cards.forEach((card, index) => {
-    card.style.transitionDelay = `${(index % 10) * 60}ms`; 
-    setTimeout(() => {
-      card.classList.add('visible');
-    }, 150);
-  });
 }
 
 // ================= ฟังก์ชันถูกเรียกจาก i18n.js เมื่อกดสลับภาษา =================
@@ -445,6 +379,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
+const eventsReady = fetchEvents();
 loadCatalog();
 
 // 🟢 ================= IMAGE MODAL (ป๊อปอัปดูรูปเต็ม) ================= 🟢
@@ -474,5 +409,5 @@ function createModal() {
 }
 createModal();
 
-showEventPopup({ renderPage: renderProductPage, bindZoom: bindImageZoom });
+eventsReady.then(([event]) => showEventPopup(event, { renderPage: renderProductPage, bindZoom: bindImageZoom }));
 startButterflies(document.querySelector('.butterfly-container'));

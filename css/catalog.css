@@ -365,6 +365,65 @@ body {
   transform: scaleX(-1);
 }
 
+/* สลับเล่มระหว่าง Catalog หลักกับ Event */
+.collection-name { position: relative; text-wrap: balance; }
+
+.collection-title.-thai {
+  letter-spacing: 0.08em;
+  text-indent: 0;
+  font-family: 'Prompt', sans-serif;
+  font-size: 14px;
+}
+
+.collection-turn,
+.collection-count { display: none; }
+
+.collection-header.-switch { gap: 8px; margin-bottom: clamp(48px, 6.5vh, 60px); }
+.collection-header.-switch .collection-name { min-width: 250px; }
+
+.collection-header.-switch .collection-count {
+  display: block;
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  right: 0;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  color: #a08c7d;
+}
+
+.collection-header.-switch .collection-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -14px 0;
+  border: 0;
+  background: none;
+  color: #8d1717;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.collection-turn svg { transition: transform 0.5s var(--ease-in-out-simple); }
+.collection-turn:hover svg { transform: translateX(3px); }
+.collection-turn[data-turn="prev"]:hover svg { transform: translateX(-3px); }
+
+.collection-turn:focus-visible {
+  outline: 1px solid #8a7a6a;
+  outline-offset: -4px;
+}
+
+@media (max-width: 767px) {
+  .collection-header.-switch { gap: 0; padding: 0 12px; }
+  .collection-header.-switch .collection-name { flex: 0 1 auto; min-width: 0; width: 240px; }
+  .collection-header.-switch .collection-title:not(.-thai) { letter-spacing: 0.4em; text-indent: 0.4em; }
+}
+
 .flipbook-wrapper {
   position: relative;
   max-width: 900px;

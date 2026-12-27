@@ -1,7 +1,7 @@
 // event-popup.js — ป้อปอัพสมุด Event พิเศษ ขึ้นหลังเปิดหน้า Catalog หลัก
 import { supabase } from "./supabase-config.js";
 import { createBook } from "./flip-motion.js";
-import { applyCoverTheme, escapeHtml, fitCoverText, pickLiveEvent } from "./event-common.js";
+import { applyCoverTheme, escapeHtml, fitCoverText, liveEvents } from "./event-common.js";
 
 const SHOW_DELAY = 900;       // ให้ลูกค้าเห็นหน้าหลักก่อนแวบหนึ่ง
 const IMAGE_TIMEOUT = 4000;
@@ -15,15 +15,20 @@ const TEXT = {
 
 const icon = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 
-async function fetchEvent(previewId) {
+// ?preview_event=<id> ใช้จากปุ่ม "ดูตัวอย่าง" ใน admin
+// ลูกค้าทั่วไปเปิดลิงก์นี้กับ Event ที่ยังไม่เปิดไม่ได้ เพราะ RLS กันไว้
+const previewId = new URLSearchParams(location.search).get('preview_event');
+
+// Event ทั้งหมดที่ลูกค้าดูได้ตอนนี้ อันแรกคืออันที่ขึ้นป้อปอัพ
+export async function fetchEvents() {
   const query = supabase.from('events').select('*');
   const { data, error } = await (previewId ? query.eq('id', previewId) : query.eq('enabled', true));
   if (error) {
     console.warn('โหลด Event ไม่สำเร็จ', error);
-    return null;
+    return [];
   }
-  if (previewId) return data?.[0]?.items?.length ? data[0] : null;
-  return pickLiveEvent(data || []);
+  if (previewId) return (data || []).filter(event => event.items?.length);
+  return liveEvents(data || []);
 }
 
 function waitForIntro() {
@@ -68,6 +73,31 @@ function escapeItem(item) {
   };
 }
 
+function coverHtml(event) {
+  const subtitle = escapeHtml(event.cover_subtitle);
+  return `
+    <div class="page cover-page event-cover" data-index="cover">
+      <div class="cover-inner-border">
+        <div class="event-cover-text">
+          <h2 class="cover-title">${escapeHtml(event.cover_title)}</h2>
+          ${subtitle ? `<p class="event-cover-subtitle">${subtitle}</p>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Event ในรูปแบบเล่มของ book-shelf.js
+export function eventBook(event) {
+  return {
+    title: event.cover_title,
+    items: event.items.map(escapeItem),
+    coverHtml: coverHtml(event),
+    color: event.cover_color,
+    textColor: event.cover_text_color,
+  };
+}
+
 function petalsHtml() {
   const random = (min, max) => (min + Math.random() * (max - min)).toFixed(2);
   return Array.from({ length: PETAL_COUNT }, () => {
@@ -90,8 +120,7 @@ function openPopup(event, { renderPage, bindZoom }) {
   const lang = window.currentLang === 'en' ? 'en' : 'th';
   const text = TEXT[lang];
   const { width, height, isMobile } = bookSize();
-  const title = escapeHtml(event.cover_title);
-  const subtitle = escapeHtml(event.cover_subtitle);
+  const { items } = eventBook(event);
 
   const popup = document.createElement('div');
   popup.className = 'event-popup -intro';
@@ -108,15 +137,8 @@ function openPopup(event, { renderPage, bindZoom }) {
       <div class="event-rise">
         <div class="event-float">
           <div class="event-book">
-            <div class="page cover-page event-cover">
-              <div class="cover-inner-border">
-                <div class="event-cover-text">
-                  <h2 class="cover-title">${title}</h2>
-                  ${subtitle ? `<p class="event-cover-subtitle">${subtitle}</p>` : ''}
-                </div>
-              </div>
-            </div>
-            ${event.items.map((item, i) => renderPage({ ...escapeItem(item), realIndex: i })).join('')}
+            ${coverHtml(event)}
+            ${items.map((item, i) => renderPage({ ...item, realIndex: i })).join('')}
           </div>
         </div>
       </div>
@@ -198,11 +220,7 @@ function openPopup(event, { renderPage, bindZoom }) {
 }
 
 // renderPage / bindZoom มาจาก Catalog หลัก เพื่อให้หน้าสินค้าหน้าตาเหมือนกัน
-export async function showEventPopup(helpers) {
-  // ?preview_event=<id> ใช้จากปุ่ม "ดูตัวอย่าง" ใน admin
-  // ลูกค้าทั่วไปเปิดลิงก์นี้กับ Event ที่ยังไม่เปิดไม่ได้ เพราะ RLS กันไว้
-  const previewId = new URLSearchParams(location.search).get('preview_event');
-  const event = await fetchEvent(previewId);
+export async function showEventPopup(event, helpers) {
   if (!event) return;
 
   const seenKey = `eventSeen:${event.id}`;
