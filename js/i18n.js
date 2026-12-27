@@ -17,7 +17,7 @@ const TRANSLATIONS = {
     'addon.cards.next': 'แตะเพื่อดูโบว์',
     'addon.bows': 'โบว์ <b>อันละ 89 ฿</b>',
     'addon.bows.next': 'แตะเพื่อดูราคาทั้งหมด',
-    'addon.prices': 'แจ้งสี + จำนวนกับแม่ค้า',
+    'addon.prices': 'แจ้งสี + จำนวน',
     'addon.prices.next': 'แตะเพื่อดูการ์ดซองอีกครั้ง',
     'collection.title': 'OUR COLLECTION',
     'shelf.label': 'เลือกเล่มที่ต้องการดู',
