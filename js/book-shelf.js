@@ -22,12 +22,13 @@ function bookSize() {
 export function createShelf({ renderPage, bindZoom, onShow }) {
   const wrapper = document.querySelector('.flipbook-wrapper');
   const indicator = document.querySelector('.flipbook-page-indicator');
-  const header = document.querySelector('.collection-header');
-  const title = header.querySelector('.collection-title');
-  const count = header.querySelector('.collection-count');
+  const tabs = document.querySelector('.book-tabs');
+  const marker = document.createElement('span');
+  marker.className = 'book-tabs-marker';
 
   let books = [];
-  let current = 0;
+  let current = 0; // เล่มที่ลูกค้าเลือก
+  let shown = 0;   // เล่มที่อยู่บนจอ ตามหลัง current ระหว่างกำลังสลับ
   let container = document.getElementById('catalog-container');
   let pageFlip = null;
   let isSwapping = false;
@@ -42,18 +43,52 @@ export function createShelf({ renderPage, bindZoom, onShow }) {
     if (indicator) indicator.textContent = `${index + 1} / ${total}`;
   }
 
-  function updateHeader() {
-    const book = books[current];
-    if (book.title) {
-      delete title.dataset.i18n; // ชื่อ Event ไม่เปลี่ยนตามปุ่มสลับภาษา
-      title.textContent = book.title;
-    } else {
-      title.dataset.i18n = 'collection.title';
-      title.textContent = window.getI18nText?.(window.currentLang, 'collection.title') || 'OUR COLLECTION';
-    }
-    title.classList.toggle('-thai', /[\u0E00-\u0E7F]/.test(title.textContent));
-    header.classList.toggle('-switch', books.length > 1);
-    count.textContent = `${current + 1} / ${books.length}`;
+  // ใส่ data-i18n ด้วย เพื่อให้ปุ่มสลับภาษาแปลข้อความนี้ต่อได้
+  function setI18nText(el, key) {
+    el.dataset.i18n = key;
+    el.textContent = window.getI18nText?.(window.currentLang, key) || '';
+  }
+
+  function createTab(book, index) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'book-tab';
+    tab.innerHTML = `
+      <span class="book-tab-cover" aria-hidden="true"></span>
+      <span class="book-tab-text">
+        <span class="book-tab-name"></span>
+        <span class="book-tab-status">
+          <span class="book-tab-viewing"></span>
+          <span class="book-tab-open"><span></span><svg viewBox="0 0 16 8" width="16" height="8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14M12 1l3 3-3 3"/></svg></span>
+        </span>
+      </span>
+    `;
+    const cover = tab.querySelector('.book-tab-cover');
+    applyCoverTheme(cover, book.color, book.textColor);
+    // อักษรนำบนปกจิ๋ว เฉพาะชื่ออังกฤษ เพราะคำไทยอาจขึ้นต้นด้วยสระ
+    cover.textContent = (book.title || 'LadyVenice').trim().match(/^[a-z]/i)?.[0].toUpperCase() || '';
+
+    const name = tab.querySelector('.book-tab-name');
+    if (book.title) name.textContent = book.title; // ชื่อ Event ไม่เปลี่ยนตามปุ่มสลับภาษา
+    else setI18nText(name, 'shelf.main');
+    setI18nText(tab.querySelector('.book-tab-viewing'), 'shelf.viewing');
+    setI18nText(tab.querySelector('.book-tab-open > span'), 'shelf.open');
+    tab.addEventListener('click', () => select(index));
+    return tab;
+  }
+
+  function placeMarker() {
+    const tab = tabs.querySelector('[aria-pressed="true"]');
+    marker.style.width = `${tab.offsetWidth}px`;
+    marker.style.height = `${tab.offsetHeight}px`;
+    marker.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`;
+  }
+
+  function updateTabs() {
+    tabs.querySelectorAll('.book-tab').forEach((tab, i) => {
+      tab.setAttribute('aria-pressed', String(i === current));
+    });
+    placeMarker();
   }
 
   function mount(book) {
@@ -90,15 +125,16 @@ export function createShelf({ renderPage, bindZoom, onShow }) {
     return container.animate([frame(from), frame(to)], { duration, easing, fill: 'both' });
   }
 
-  async function turn(step) {
-    current = (current + step + books.length) % books.length;
-    updateHeader();
+  async function select(index) {
+    if (index === current) return;
+    current = index;
+    updateTabs();
     if (isSwapping) return; // กดรัว: รอบที่กำลังทำอยู่จะไปจบที่เล่มล่าสุดเอง
     isSwapping = true;
     wrapper.style.minHeight = `${wrapper.offsetHeight}px`; // หน้าเว็บไม่กระโดดระหว่างไม่มีเล่ม
 
-    let shown;
     do {
+      const step = Math.sign(current - shown); // เลื่อนไปทางเดียวกับตำแหน่งปุ่ม
       await slide([0, 1], [-SLIDE * step, 0], LEAVE_MS, 'ease-in').finished;
       shown = current;
       unmount();
@@ -117,9 +153,6 @@ export function createShelf({ renderPage, bindZoom, onShow }) {
   flip('#btn-prev, #swipe-left, .flipbook-prev', 'flipPrev');
   flip('#btn-next, #swipe-right, .flipbook-next', 'flipNext');
 
-  header.querySelector('[data-turn="prev"]').addEventListener('click', () => turn(-1));
-  header.querySelector('[data-turn="next"]').addEventListener('click', () => turn(1));
-
   // 🔧 บั๊ก: resize ยิงซ้ำ (เช่น ตอนเปิด/ปิด dropdown ภาษาแล้ว viewport ขยับ) ทำให้
   // updateFromHtml ถูกเรียกซ้อนและหน้าการ์ดถูกเพิ่มสะสมทีละใบ (22 -> 23 -> ...)
   // แก้ด้วย debounce + เช็คจำนวนหน้าก่อนค่อย update จริง
@@ -137,12 +170,16 @@ export function createShelf({ renderPage, bindZoom, onShow }) {
   return {
     open(book) {
       books = [book];
-      updateHeader();
       mount(book);
     },
     add(moreBooks) {
+      if (!moreBooks.length) return; // มีเล่มเดียว ไม่ต้องมีปุ่มเลือก
       books.push(...moreBooks);
-      updateHeader();
+      tabs.append(...books.map(createTab));
+      tabs.hidden = false;
+      updateTabs();
+      tabs.prepend(marker); // ใส่หลังวัดตำแหน่งแล้ว จะได้ไม่เลื่อนเข้ามาเองตอนเปิดหน้า
+      new ResizeObserver(placeMarker).observe(tabs);
     },
   };
 }
